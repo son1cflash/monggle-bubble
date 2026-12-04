@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>몽글 버블팡</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg1: #fff4f8;
+    --bg2: #e9f3ff;
+    --ink: #4a3b47;
+    --accent: #ff8fb1;
+    --panel: rgba(255,255,255,0.85);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: linear-gradient(160deg, var(--bg1), var(--bg2));
+    font-family: "Jua", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    color: var(--ink);
+    display: flex; flex-direction: column; align-items: center;
+    overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none;
+  }
+  header {
+    width: 100%; max-width: 420px; padding: 10px 16px 6px;
+    display: flex; justify-content: space-between; align-items: center; font-size: 18px;
+  }
+  header .title { font-size: 22px; color: var(--accent); }
+  header button {
+    font: inherit; font-size: 14px; border: 0; border-radius: 999px;
+    background: var(--panel); color: var(--ink); padding: 6px 12px; cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0,0,0,.08);
+  }
+  .stats { width: 100%; max-width: 420px; padding: 0 16px 6px; display: flex; justify-content: space-between; font-size: 16px; }
+  #wrap { position: relative; flex: 1; width: 100%; display: flex; justify-content: center; align-items: flex-start; min-height: 0; }
+  canvas {
+    display: block; background: rgba(255,255,255,0.55); border-radius: 18px;
+    box-shadow: 0 6px 24px rgba(120,80,110,.15);
+    max-width: calc(100vw - 16px); max-height: 100%;
+  }
+  #overlay {
+    position: absolute; inset: 0; display: flex; justify-content: center; align-items: center;
+  }
+  #overlay.hidden { display: none; }
+  .card {
+    background: var(--panel); border-radius: 20px; padding: 24px 28px; text-align: center;
+    box-shadow: 0 8px 30px rgba(120,80,110,.2); max-width: 300px; margin: 0 16px;
+  }
+  .card h2 { margin: 0 0 8px; color: var(--accent); font-size: 28px; }
+  .card p { margin: 6px 0; line-height: 1.5; }
+  .card button {
+    margin-top: 12px; font: inherit; font-size: 20px; border: 0; border-radius: 999px;
+    background: var(--accent); color: #fff; padding: 10px 28px; cursor: pointer;
+  }
+  .card input {
+    font: inherit; font-size: 16px; padding: 6px 10px; border-radius: 10px; border: 2px solid #f3c6d6;
+    width: 160px; text-align: center; margin-top: 6px;
+  }
+  .board { text-align: left; margin-top: 10px; font-size: 15px; }
+  .board ol { margin: 4px 0 0; padding-left: 22px; }
+</style>
+</head>
+<body>
+<header>
+  <span class="title">몽글 버블팡</span>
+  <span>
+    <button id="soundBtn">🔊</button>
+    <button id="restartBtn">처음부터</button>
+  </span>
+</header>
+<div class="stats">
+  <span>레벨 <b id="level">1</b></span>
+  <span>점수 <b id="score">0</b></span>
+  <span>최고 <b id="best">0</b></span>
+</div>
+<div id="wrap">
+  <canvas id="game"></canvas>
+  <div id="overlay"></div>
+</div>
+
+<script>
+/* =====================================================================
+   🎨 캐릭터 설정
+   - 직접 그린 그림을 쓰고 싶으면 images 폴더에 png 파일을 넣고
+     아래 image 칸에 파일 경로를 적어주세요. 예) image: "images/hamster.png"
+   - 그림은 정사각형, 캐릭터 얼굴이 가운데에 오게 그리면 가장 예뻐요.
+   - image 칸이 비어 있으면 코드로 그린 기본 캐릭터가 나와요.
+   ===================================================================== */
+const CHARACTERS = [
+  { id: "hamster", name: "햄찌",   color: "#ffc98b", dark: "#d99a55", image: "" },
+  { id: "rabbit",  name: "토토",   color: "#ffd6e4", dark: "#e597b1", image: "" },
+  { id: "bear",    name: "곰돌",   color: "#c99a72", dark: "#8f6443", image: "" },
+  { id: "cat",     name: "냥냥",   color: "#c9ccd6", dark: "#8d91a1", image: "" },
+  { id: "frog",    name: "개굴",   color: "#a8e0a0", dark: "#68a862", image: "" },
+  { id: "chick",   name: "삐약",   color: "#fff09a", dark: "#d8c04e", image: "" },
+];
+
+// ---------------- 기본 설정 ----------------
+const R = 22;                       // 버블 반지름
+const COLS = 9;                     // 한 줄의 버블 수
+const ROW_H = R * Math.sqrt(3);
+const W = COLS * R * 2;
+const H = 620;
+const SHOOTER_Y = H - 50;
+const DEAD_LINE = SHOOTER_Y - R * 3; // 이 선을 넘으면 게임 오버
+const SHOT_SPEED = 14;
+const SHOTS_PER_DROP = 7;           // 몇 번 쏘면 천장이 내려오는지
+
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const dpr = Math.min(window.devicePixelRatio || 1, 2);
+canvas.width = W * dpr; canvas.height = H * dpr;
+ctx.scale(dpr, dpr);
+
+function fitCanvas() {
+  const wrap = document.getElementById("wrap");
+  const maxW = Math.min(window.innerWidth - 16, 420);
+  const maxH = wrap.clientHeight - 8;
+  const scale = Math.min(maxW / W, maxH / H);
+  canvas.style.width = (W * scale) + "px";
+  canvas.style.height = (H * scale) + "px";
+}
+window.addEventListener("resize", fitCanvas);
+
+// 이미지 미리 불러오기
+CHARACTERS.forEach(ch => {
+  if (ch.image) {
+    ch.img = new Image();
+    ch.img.onload = () => { ch.imgReady = true; };
+    ch.img.src = ch.image;
+  }
+});
+
+// ---------------- 소리 ----------------
+let soundOn = true, audioCtx = null;
+function beep(freq, dur = 0.08, type = "sine", vol = 0.15) {
+  if (!soundOn) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch (e) {}
+}
+document.getElementById("soundBtn").onclick = (e) => {
+  soundOn = !soundOn; e.target.textContent = soundOn ? "🔊" : "🔇";
+};
+
+// ---------------- 캐릭터 그리기 ----------------
+function drawCharacter(type, x, y, r, alpha = 1) {
+  const ch = CHARACTERS[type];
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  if (ch.imgReady) {
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.closePath();
+    ctx.fillStyle = ch.color; ctx.fill();
+    ctx.save(); ctx.clip();
+    ctx.drawImage(ch.img, x - r, y - r, r * 2, r * 2);
+    ctx.restore();
+    ctx.lineWidth = 2; ctx.strokeStyle = ch.dark; ctx.stroke();
+    ctx.restore();
+    return;
+  }
+  const s = r / 22; // 크기 비율
+  ctx.lineWidth = 2 * s;
+  ctx.strokeStyle = ch.dark;
+  ctx.fillStyle = ch.color;
+
+  const ear = (ex, ey, er, inner) => {
+    ctx.beginPath(); ctx.arc(ex, ey, er, 0, Math.PI * 2); ctx.fillStyle = ch.color; ctx.fill(); ctx.stroke();
+    if (inner) { ctx.beginPath(); ctx.arc(ex, ey, er * 0.55, 0, Math.PI * 2); ctx.fillStyle = inner; ctx.fill(); }
+  };
+
+  // 귀 (몸통 뒤)
+  switch (ch.id) {
+    case "hamster":
+      ear(x - 13 * s, y - 15 * s, 6 * s, "#ffb0b8");
+      ear(x + 13 * s, y - 15 * s, 6 * s, "#ffb0b8");
+      break;
+    case "rabbit":
+      for (const d of [-1, 1]) {
+        ctx.beginPath();
+        ctx.ellipse(x + d * 7 * s, y - 20 * s, 4.5 * s, 11 * s, d * 0.15, 0, Math.PI * 2);
+        ctx.fillStyle = ch.color; ctx.fill(); ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(x + d * 7 * s, y - 20 * s, 2 * s, 7 * s, d * 0.15, 0, Math.PI * 2);
+        ctx.fillStyle = "#ff9fbd"; ctx.fill();
+      }
+      break;
+    case "bear":
+      ear(x - 14 * s, y - 14 * s, 7 * s, "#e8c3a0");
+      ear(x + 14 * s, y - 14 * s, 7 * s, "#e8c3a0");
+      break;
+    case "cat":
+      for (const d of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(x + d * 18 * s, y - 8 * s);
+        ctx.lineTo(x + d * 15 * s, y - 24 * s);
+        ctx.lineTo(x + d * 5 * s, y - 18 * s);
+        ctx.closePath(); ctx.fillStyle = ch.color; ctx.fill(); ctx.stroke();
+      }
+      break;
+    case "frog":
+      ear(x - 10 * s, y - 15 * s, 7.5 * s, null);
+      ear(x + 10 * s, y - 15 * s, 7.5 * s, null);
+      break;
+  }
+
+  // 몸통
+  ctx.beginPath(); ctx.arc(x, y, r - 1 * s, 0, Math.PI * 2);
+  const grad = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
+  grad.addColorStop(0, "#ffffff");
+  grad.addColorStop(0.35, ch.color);
+  grad.addColorStop(1, ch.color);
+  ctx.fillStyle = grad; ctx.fill(); ctx.stroke();
+
+  // 개구리 눈은 머리 위 혹 안에
+  let eyeY = y - 2 * s, eyeDX = 7 * s;
+  if (ch.id === "frog") { eyeY = y - 14 * s; eyeDX = 10 * s; }
+
+  // 볼터치
+  ctx.fillStyle = "rgba(255,120,150,0.45)";
+  ctx.beginPath(); ctx.ellipse(x - 11 * s, y + 5 * s, 4 * s, 2.6 * s, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(x + 11 * s, y + 5 * s, 4 * s, 2.6 * s, 0, 0, Math.PI * 2); ctx.fill();
+
+  // 곰 주둥이
+  if (ch.id === "bear") {
+    ctx.fillStyle = "#ead0b4";
+    ctx.beginPath(); ctx.ellipse(x, y + 6 * s, 7 * s, 5.5 * s, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#4a3030";
+    ctx.beginPath(); ctx.ellipse(x, y + 3.5 * s, 2.4 * s, 1.7 * s, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  // 햄스터 하얀 볼
+  if (ch.id === "hamster") {
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    ctx.beginPath(); ctx.ellipse(x, y + 8 * s, 10 * s, 7 * s, 0, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // 눈
+  for (const d of [-1, 1]) {
+    ctx.fillStyle = "#3b2a35";
+    ctx.beginPath(); ctx.ellipse(x + d * eyeDX, eyeY, 2.6 * s, 3.2 * s, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#fff";
+    ctx.beginPath(); ctx.arc(x + d * eyeDX + 0.9 * s, eyeY - 1.2 * s, 1 * s, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // 입
+  ctx.strokeStyle = "#3b2a35"; ctx.lineWidth = 1.4 * s; ctx.lineCap = "round";
+  if (ch.id === "chick") {
+    ctx.fillStyle = "#ff9d3b";
+    ctx.beginPath();
+    ctx.moveTo(x - 3.5 * s, y + 4 * s); ctx.lineTo(x + 3.5 * s, y + 4 * s); ctx.lineTo(x, y + 8 * s);
+    ctx.closePath(); ctx.fill();
+    // 머리 깃털
+    ctx.strokeStyle = ch.dark; ctx.lineWidth = 2 * s;
+    ctx.beginPath(); ctx.moveTo(x, y - r + 2 * s); ctx.quadraticCurveTo(x + 2 * s, y - r - 6 * s, x + 6 * s, y - r - 4 * s); ctx.stroke();
+  } else if (ch.id === "frog") {
+    ctx.beginPath(); ctx.arc(x, y + 1 * s, 8 * s, 0.2 * Math.PI, 0.8 * Math.PI); ctx.stroke();
+  } else {
+    const my = ch.id === "bear" ? y + 7 * s : y + 4 * s;
+    ctx.beginPath();
+    ctx.arc(x - 2 * s, my, 2 * s, 0, Math.PI);
+    ctx.arc(x + 2 * s, my, 2 * s, 0, Math.PI);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// ---------------- 격자 ----------------
+let grid = [];     // grid[row][col] = 타입 번호 또는 null
+let parity = 0;    // 맨 윗줄이 들여쓰기 줄인지 (천장이 내려올 때 바뀜)
+const isShort = row => ((row + parity) % 2) === 1; // 들여쓴 줄은 한 칸 적음
+const rowLen = row => isShort(row) ? COLS - 1 : COLS;
+const cellX = (row, col) => R + col * R * 2 + (isShort(row) ? R : 0);
+const TOP = 14;                     // 윗줄 귀가 잘리지 않게 여백
+const cellY = row => TOP + R + row * ROW_H;
+
+function ensureRow(row) {
+  while (grid.length <= row) grid.push(new Array(rowLen(grid.length)).fill(null));
+}
+function get(row, col) {
+  if (row < 0 || row >= grid.length || col < 0 || col >= rowLen(row)) return null;
+  return grid[row][col];
+}
+function neighbors(row, col) {
+  const out = [[row, col - 1], [row, col + 1]];
+  const off = isShort(row) ? [0, 1] : [-1, 0];
+  for (const dr of [-1, 1]) for (const dc of off) out.push([row + dr, col + dc]);
+  return out.filter(([r, c]) => r >= 0 && c >= 0 && c < rowLen(r));
+}
+
+// ---------------- 게임 상태 ----------------
+let level = 1, score = 0, best = 0, colorsInPlay = 4;
+let current = null, next = null, shot = null;
+let aimAngle = -Math.PI / 2, shotsUntilDrop = SHOTS_PER_DROP;
+let effects = [];  // 터지는 / 떨어지는 버블
+let state = "menu"; // menu | play | over
+let combo = 0;
+
+try { best = +localStorage.getItem("monggle-best") || 0; } catch (e) {}
+document.getElementById("best").textContent = best;
+
+function startLevel(lv) {
+  level = lv;
+  colorsInPlay = Math.min(3 + lv, CHARACTERS.length);
+  const rows = Math.min(4 + lv, 9);
+  grid = []; parity = 0; effects = []; shot = null;
+  for (let r = 0; r < rows; r++) {
+    ensureRow(r);
+    for (let c = 0; c < rowLen(r); c++) {
+      // 같은 캐릭터끼리 조금 뭉치게 만들어서 처음에 터뜨리기 쉽게
+      const left = c > 0 ? grid[r][c - 1] : null;
+      grid[r][c] = (left !== null && Math.random() < 0.35) ? left : Math.floor(Math.random() * colorsInPlay);
+    }
+  }
+  shotsUntilDrop = SHOTS_PER_DROP;
+  current = randomAmmo(); next = randomAmmo();
+  updateHud();
+}
+
+function newGame() { score = 0; combo = 0; startLevel(1); state = "play"; hideOverlay(); }
+
+function typesOnBoard() {
+  const set = new Set();
+  for (const row of grid) for (const v of row) if (v !== null) set.add(v);
+  return [...set];
+}
+function randomAmmo() {
+  const t = typesOnBoard();
+  const pool = t.length ? t : [...Array(colorsInPlay).keys()];
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+function updateHud() {
+  document.getElementById("level").textContent = level;
+  document.getElementById("score").textContent = score;
+  if (score > best) {
+    best = score;
+    try { localStorage.setItem("monggle-best", best); } catch (e) {}
+  }
+  document.getElementById("best").textContent = best;
+}
+
+// ---------------- 조작 ----------------
+function toCanvas(e) {
+  const rect = canvas.getBoundingClientRect();
+  return { x: (e.clientX - rect.left) * W / rect.width, y: (e.clientY - rect.top) * H / rect.height };
+}
+function setAim(p) {
+  let a = Math.atan2(p.y - SHOOTER_Y, p.x - W / 2);
+  const min = -Math.PI + 0.15, max = -0.15;
+  if (a > 0) a = (a > Math.PI / 2) ? min : max; // 아래쪽을 가리키면 끝으로
+  aimAngle = Math.max(min, Math.min(max, a));
+}
+const NEXT_X = W / 2 - 80, NEXT_Y = SHOOTER_Y + 10;
+let pointerDown = false;
+canvas.addEventListener("pointerdown", e => {
+  if (state !== "play") return;
+  const p = toCanvas(e);
+  if (Math.hypot(p.x - NEXT_X, p.y - NEXT_Y) < R + 6) { swap(); return; }
+  pointerDown = true; setAim(p);
+});
+canvas.addEventListener("pointermove", e => {
+  if (state !== "play") return;
+  if (e.pointerType === "mouse" || pointerDown) setAim(toCanvas(e));
+});
+canvas.addEventListener("pointerup", e => {
+  if (!pointerDown) return;
+  pointerDown = false;
+  if (state === "play") { setAim(toCanvas(e)); fire(); }
+});
+window.addEventListener("keydown", e => {
+  if (state !== "play") return;
+  if (e.key === "ArrowLeft") aimAngle = Math.max(-Math.PI + 0.15, aimAngle - 0.05);
+  if (e.key === "ArrowRight") aimAngle = Math.min(-0.15, aimAngle + 0.05);
+  if (e.key === " " || e.key === "ArrowUp") { e.preventDefault(); fire(); }
+  if (e.key === "Shift" || e.key === "s") swap();
+});
+
+function swap() {
+  if (shot) return;
+  [current, next] = [next, current];
+  beep(500, 0.05, "triangle");
+}
+function fire() {
+  if (shot || current === null) return;
+  shot = { x: W / 2, y: SHOOTER_Y, vx: Math.cos(aimAngle) * SHOT_SPEED, vy: Math.sin(aimAngle) * SHOT_SPEED, type: current };
+  current = next; next = randomAmmo();
+  beep(320, 0.07, "triangle");
+}
+
+// ---------------- 붙이기 & 터뜨리기 ----------------
+function snap(px, py, type) {
+  // 비어있고, 맨 윗줄이거나 이웃이 있는 칸 중 가장 가까운 곳
+  let bestCell = null, bestD = Infinity;
+  const maxRow = grid.length + 1;
+  for (let r = 0; r < maxRow; r++) {
+    for (let c = 0; c < rowLen(r); c++) {
+      if (get(r, c) !== null) continue;
+      const attached = r === 0 || neighbors(r, c).some(([nr, nc]) => get(nr, nc) !== null);
+      if (!attached) continue;
+      const d = Math.hypot(cellX(r, c) - px, cellY(r) - py);
+      if (d < bestD) { bestD = d; bestCell = [r, c]; }
+    }
+  }
+  const [r, c] = bestCell;
+  ensureRow(r);
+  grid[r][c] = type;
+  resolve(r, c);
+}
+
+function resolve(r0, c0) {
+  const type = grid[r0][c0];
+  const group = [[r0, c0]], seen = new Set([r0 + "," + c0]);
+  for (let i = 0; i < group.length; i++) {
+    for (const [nr, nc] of neighbors(...group[i])) {
+      const k = nr + "," + nc;
+      if (!seen.has(k) && get(nr, nc) === type) { seen.add(k); group.push([nr, nc]); }
+    }
+  }
+  if (group.length >= 3) {
+    combo++;
+    group.forEach(([r, c], i) => {
+      effects.push({ kind: "pop", x: cellX(r, c), y: cellY(r), type: grid[r][c], t: 0, delay: i * 2 });
+      grid[r][c] = null;
+    });
+    score += group.length * 10 * combo;
+    beep(600 + combo * 80, 0.12, "sine", 0.2);
+    // 천장에 연결 안 된 버블 떨어뜨리기
+    const keep = new Set();
+    const stack = [];
+    for (let c = 0; c < rowLen(0); c++) if (get(0, c) !== null) { keep.add("0," + c); stack.push([0, c]); }
+    while (stack.length) {
+      const [r, c] = stack.pop();
+      for (const [nr, nc] of neighbors(r, c)) {
+        const k = nr + "," + nc;
+        if (!keep.has(k) && get(nr, nc) !== null) { keep.add(k); stack.push([nr, nc]); }
+      }
+    }
+    let dropped = 0;
+    for (let r = 0; r < grid.length; r++) for (let c = 0; c < rowLen(r); c++) {
+      if (grid[r][c] !== null && !keep.has(r + "," + c)) {
+        effects.push({ kind: "fall", x: cellX(r, c), y: cellY(r), vx: (Math.random() - 0.5) * 3, vy: -2 - Math.random() * 2, type: grid[r][c] });
+        grid[r][c] = null; dropped++;
+      }
+    }
+    if (dropped) { score += dropped * 20 * combo; setTimeout(() => beep(900, 0.15, "sine", 0.15), 120); }
+  } else {
+    combo = 0;
+    shotsUntilDrop--;
+    if (shotsUntilDrop <= 0) { dropCeiling(); shotsUntilDrop = SHOTS_PER_DROP; }
+  }
+  trimRows();
+  updateHud();
+
+  if (typesOnBoard().length === 0) {
+    score += 500 * level; updateHud();
+    state = "clear";
+    beep(700, 0.1); setTimeout(() => beep(900, 0.1), 120); setTimeout(() => beep(1200, 0.2), 240);
+    setTimeout(() => showOverlay(`<h2>레벨 ${level} 클리어!</h2><p>보너스 +${500 * level}</p><button id="nextBtn">다음 레벨</button>`, () => {
+      document.getElementById("nextBtn").onclick = () => { startLevel(level + 1); state = "play"; hideOverlay(); };
+    }), 600);
+    return;
+  }
+  // 지금 들고 있는 캐릭터가 판에 없으면 바꿔주기
+  const t = typesOnBoard();
+  if (!t.includes(current)) current = randomAmmo();
+  if (!t.includes(next)) next = randomAmmo();
+  checkGameOver();
+}
+
+function trimRows() {
+  while (grid.length && grid[grid.length - 1].every(v => v === null)) grid.pop();
+}
+
+function dropCeiling() {
+  parity ^= 1;
+  const row = new Array(rowLen(0)).fill(0).map(() => Math.floor(Math.random() * colorsInPlay));
+  grid.unshift(row);
+  beep(180, 0.2, "square", 0.08);
+}
+
+function checkGameOver() {
+  for (let r = 0; r < grid.length; r++) {
+    if (grid[r].some(v => v !== null) && cellY(r) + R > DEAD_LINE) {
+      state = "over";
+      beep(300, 0.2, "sawtooth", 0.1); setTimeout(() => beep(200, 0.3, "sawtooth", 0.1), 200);
+      showGameOver();
+      return;
+    }
+  }
+}
+
+// ---------------- 랭킹 (이 기기에 저장) ----------------
+function loadBoard() { try { return JSON.parse(localStorage.getItem("monggle-board") || "[]"); } catch (e) { return []; } }
+function saveBoard(b) { try { localStorage.setItem("monggle-board", JSON.stringify(b)); } catch (e) {} }
+function boardHtml(b) {
+  if (!b.length) return "";
+  return `<div class="board"><b>🏆 랭킹</b><ol>${b.map(x => `<li>${escapeHtml(x.name)} · ${x.score}점</li>`).join("")}</ol></div>`;
+}
+function escapeHtml(s) { return s.replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch])); }
+
+function showGameOver() {
+  let lastName = "";
+  try { lastName = localStorage.getItem("monggle-name") || ""; } catch (e) {}
+  showOverlay(`<h2>게임 오버</h2><p>점수 <b>${score}</b>점 (레벨 ${level})</p>
+    <p>이름을 남겨요<br><input id="nameIn" maxlength="10" placeholder="이름" value="${escapeHtml(lastName)}"></p>
+    <button id="saveBtn">기록하고 다시하기</button>
+    <div id="boardBox">${boardHtml(loadBoard())}</div>`, () => {
+    document.getElementById("saveBtn").onclick = () => {
+      const name = (document.getElementById("nameIn").value || "익명").trim().slice(0, 10) || "익명";
+      try { localStorage.setItem("monggle-name", name); } catch (e) {}
+      const b = loadBoard(); b.push({ name, score });
+      b.sort((a, c) => c.score - a.score); saveBoard(b.slice(0, 10));
+      newGame();
+    };
+  });
+}
+
+// ---------------- 오버레이 ----------------
+const overlay = document.getElementById("overlay");
+function showOverlay(html, bind) { overlay.innerHTML = `<div class="card">${html}</div>`; overlay.classList.remove("hidden"); bind && bind(); }
+function hideOverlay() { overlay.classList.add("hidden"); }
+document.getElementById("restartBtn").onclick = () => newGame();
+
+function showMenu() {
+  state = "menu";
+  startLevel(1);
+  showOverlay(`<h2>몽글 버블팡</h2>
+    <p>같은 친구 3마리 이상 붙이면 팡!<br>천장에서 떨어진 친구는 보너스 점수!</p>
+    <p style="font-size:14px;opacity:.75">끌어서 조준 → 놓으면 발사<br>왼쪽 아래 작은 친구를 누르면 순서 바꾸기</p>
+    <button id="startBtn">시작!</button>${boardHtml(loadBoard())}`, () => {
+    document.getElementById("startBtn").onclick = newGame;
+  });
+}
+
+// ---------------- 그리기 루프 ----------------
+function update() {
+  if (shot && state === "play") {
+    const steps = 4;
+    for (let i = 0; i < steps && shot; i++) {
+      shot.x += shot.vx / steps; shot.y += shot.vy / steps;
+      if (shot.x < R) { shot.x = R; shot.vx *= -1; beep(240, 0.03); }
+      if (shot.x > W - R) { shot.x = W - R; shot.vx *= -1; beep(240, 0.03); }
+      let hit = shot.y <= TOP + R;
+      if (!hit) {
+        outer: for (let r = 0; r < grid.length; r++) for (let c = 0; c < rowLen(r); c++) {
+          if (grid[r][c] !== null && Math.hypot(cellX(r, c) - shot.x, cellY(r) - shot.y) < R * 1.75) { hit = true; break outer; }
+        }
+      }
+      if (hit) { const s = shot; shot = null; snap(s.x, s.y, s.type); }
+    }
+  }
+  for (const e of effects) {
+    if (e.kind === "pop") { if (e.delay > 0) e.delay--; else e.t++; }
+    else { e.vy += 0.4; e.x += e.vx; e.y += e.vy; }
+  }
+  effects = effects.filter(e => e.kind === "pop" ? e.t < 14 : e.y < H + R * 2);
+}
+
+function drawAimLine() {
+  // 벽에 튕기는 점선 미리보기
+  let x = W / 2, y = SHOOTER_Y, vx = Math.cos(aimAngle), vy = Math.sin(aimAngle);
+  ctx.fillStyle = "rgba(255,143,177,0.55)";
+  for (let i = 0; i < 26; i++) {
+    for (let k = 0; k < 14; k++) {
+      x += vx; y += vy;
+      if (x < R || x > W - R) vx *= -1;
+    }
+    if (y < TOP + R) break;
+    ctx.beginPath(); ctx.arc(x, y, 2.6, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+
+  // 데드라인
+  ctx.strokeStyle = "rgba(255,120,150,0.35)"; ctx.setLineDash([6, 6]); ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(0, DEAD_LINE); ctx.lineTo(W, DEAD_LINE); ctx.stroke(); ctx.setLineDash([]);
+
+  for (let r = 0; r < grid.length; r++) for (let c = 0; c < rowLen(r); c++) {
+    if (grid[r][c] !== null) drawCharacter(grid[r][c], cellX(r, c), cellY(r), R);
+  }
+  for (const e of effects) {
+    if (e.kind === "pop") {
+      const k = e.t / 14;
+      drawCharacter(e.type, e.x, e.y, R * (1 + k * 0.5), 1 - k);
+      if (e.t > 0) {
+        ctx.fillStyle = `rgba(255,200,220,${1 - k})`;
+        for (let i = 0; i < 6; i++) {
+          const a = i * Math.PI / 3; ctx.beginPath();
+          ctx.arc(e.x + Math.cos(a) * R * (1 + k), e.y + Math.sin(a) * R * (1 + k), 3 * (1 - k), 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    } else drawCharacter(e.type, e.x, e.y, R);
+  }
+
+  if (state === "play" && !shot) drawAimLine();
+
+  // 발사대
+  ctx.fillStyle = "rgba(255,255,255,0.8)";
+  ctx.beginPath(); ctx.arc(W / 2, SHOOTER_Y, R + 8, 0, Math.PI * 2); ctx.fill();
+  if (current !== null) drawCharacter(current, W / 2, SHOOTER_Y, R);
+  if (shot) drawCharacter(shot.type, shot.x, shot.y, R);
+
+  // 다음 버블
+  ctx.fillStyle = "rgba(255,255,255,0.8)";
+  ctx.beginPath(); ctx.arc(NEXT_X, NEXT_Y, R * 0.75 + 5, 0, Math.PI * 2); ctx.fill();
+  if (next !== null) drawCharacter(next, NEXT_X, NEXT_Y, R * 0.75);
+  ctx.fillStyle = "#4a3b47"; ctx.font = "12px sans-serif"; ctx.textAlign = "center";
+  ctx.fillText("다음 ⇄", NEXT_X, NEXT_Y + R + 8);
+
+  // 천장 카운트다운
+  ctx.textAlign = "right";
+  ctx.fillText(`천장까지 ${shotsUntilDrop}번`, W - 12, SHOOTER_Y + 34);
+  ctx.fillStyle = "#ffb4c8";
+  for (let i = 0; i < SHOTS_PER_DROP; i++) {
+    ctx.globalAlpha = i < shotsUntilDrop ? 1 : 0.25;
+    ctx.beginPath(); ctx.arc(W - 16 - i * 12, SHOOTER_Y + 14, 4, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function loop() { update(); draw(); requestAnimationFrame(loop); }
+
+fitCanvas();
+showMenu();
+loop();
+</script>
+</body>
+</html>
