@@ -3,7 +3,7 @@
 친구들이랑 하는 버블슈팅 게임이에요. `index.html` 파일 하나로 돌아가요.
 
 ## 내가 그린 캐릭터로 바꾸기
-1. 그림을 정사각형 png로 저장해서 `images` 폴더에 넣어요. (예: `images/hamster.png`)
+1. 그림을 정사각형 png로 저장해서 `images` 폴더에 넣어요. 선만 있고 배경은 투명하면 버블 색이 뒤에 깔려요. (예: `images/smile.png`)
 2. `index.html`을 열어서 맨 위쪽 `CHARACTERS` 부분을 찾아요.
 3. 바꾸고 싶은 캐릭터의 `image: ""` 칸에 경로를 적어요. → `image: "images/hamster.png"`
 4. 이름(`name`)이나 색(`color`)도 마음대로 바꿔도 돼요.

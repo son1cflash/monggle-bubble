@@ -99,12 +99,12 @@
    - image 칸이 비어 있으면 코드로 그린 기본 캐릭터가 나와요.
    ===================================================================== */
 const CHARACTERS = [
-  { id: "hamster", name: "햄찌",   color: "#ffc98b", dark: "#d99a55", image: "" },
-  { id: "rabbit",  name: "토토",   color: "#ffd6e4", dark: "#e597b1", image: "" },
-  { id: "bear",    name: "곰돌",   color: "#c99a72", dark: "#8f6443", image: "" },
-  { id: "cat",     name: "냥냥",   color: "#c9ccd6", dark: "#8d91a1", image: "" },
-  { id: "frog",    name: "개굴",   color: "#a8e0a0", dark: "#68a862", image: "" },
-  { id: "chick",   name: "삐약",   color: "#fff09a", dark: "#d8c04e", image: "" },
+  { id: "smile",   name: "헤벌쭉", color: "#ffd84d", dark: "#222", image: "images/smile.png" },
+  { id: "worried", name: "난감",   color: "#8fd0ff", dark: "#222", image: "images/worried.png" },
+  { id: "angry",   name: "버럭",   color: "#ff7a7a", dark: "#222", image: "images/angry.png" },
+  { id: "shock",   name: "헉",     color: "#b9a3ff", dark: "#222", image: "images/shock.png" },
+  { id: "smirk",   name: "피식",   color: "#7ee0a1", dark: "#222", image: "images/smirk.png" },
+  { id: "blank",   name: "무념",   color: "#ffb36b", dark: "#222", image: "images/blank.png" },
 ];
 
 // ---------------- 기본 설정 ----------------
@@ -172,7 +172,6 @@ function drawCharacter(type, x, y, r, alpha = 1) {
     ctx.save(); ctx.clip();
     ctx.drawImage(ch.img, x - r, y - r, r * 2, r * 2);
     ctx.restore();
-    ctx.lineWidth = 2; ctx.strokeStyle = ch.dark; ctx.stroke();
     ctx.restore();
     return;
   }
