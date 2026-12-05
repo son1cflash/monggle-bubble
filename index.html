@@ -102,12 +102,12 @@
    - image 칸이 비어 있으면 코드로 그린 기본 캐릭터가 나와요.
    ===================================================================== */
 const CHARACTERS = [
-  { id: "smile",   name: "헤벌쭉", color: "#ffd84d", dark: "#222", image: "images/smile.png" },
-  { id: "worried", name: "난감",   color: "#8fd0ff", dark: "#222", image: "images/worried.png" },
-  { id: "angry",   name: "버럭",   color: "#ff7a7a", dark: "#222", image: "images/angry.png" },
-  { id: "shock",   name: "헉",     color: "#b9a3ff", dark: "#222", image: "images/shock.png" },
-  { id: "smirk",   name: "피식",   color: "#7ee0a1", dark: "#222", image: "images/smirk.png" },
-  { id: "blank",   name: "무념",   color: "#ffb36b", dark: "#222", image: "images/blank.png" },
+  { id: "smile",   name: "기쁨", color: "#ffd84d", dark: "#222", image: "images/smile.png", voice: "sounds/smile.m4a" },
+  { id: "worried", name: "경멸",   color: "#8fd0ff", dark: "#222", image: "images/worried.png", voice: "sounds/worried.m4a" },
+  { id: "angry",   name: "화남",   color: "#ff7a7a", dark: "#222", image: "images/angry.png", voice: "sounds/angry.m4a" },
+  { id: "shock",   name: "놀람",   color: "#b9a3ff", dark: "#222", image: "images/shock.png", voice: "sounds/shock.m4a" },
+  { id: "smirk",   name: "묘함",   color: "#7ee0a1", dark: "#222", image: "images/smirk.png", voice: "sounds/smirk.m4a" },
+  { id: "blank",   name: "정색",   color: "#ffb36b", dark: "#222", image: "images/blank.png", voice: "" },
 ];
 
 // ---------------- 기본 설정 ----------------
@@ -160,6 +160,37 @@ function beep(freq, dur = 0.08, type = "sine", vol = 0.15) {
     o.start(); o.stop(audioCtx.currentTime + dur);
   } catch (e) {}
 }
+// 터질 때 나오는 멜로디: 베토벤 '환희의 송가' (저작권 없는 클래식)
+const MELODY = [330,330,349,392,392,349,330,294,262,262,294,330,330,294,294,
+                330,330,349,392,392,349,330,294,262,262,294,330,294,262,262];
+let melodyIdx = 0;
+function playMelodyNote() {
+  if (!soundOn) return;
+  const f = MELODY[melodyIdx % MELODY.length]; melodyIdx++;
+  beep(f * 2, 0.25, "sine", 0.18);
+  beep(f * 4, 0.12, "triangle", 0.04);
+}
+// 표정 목소리 (Web Audio로 미리 불러와서 바로 재생)
+const voiceBuf = {};
+let voicesLoading = false;
+function loadVoices() {
+  if (voicesLoading) return; voicesLoading = true;
+  try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+  CHARACTERS.forEach((ch, i) => {
+    if (!ch.voice) return;
+    fetch(ch.voice).then(r => r.arrayBuffer())
+      .then(b => new Promise((ok, no) => audioCtx.decodeAudioData(b, ok, no)))
+      .then(buf => { voiceBuf[i] = buf; }).catch(() => {});
+  });
+}
+function playVoice(type) {
+  if (!soundOn || !audioCtx || !voiceBuf[type]) return;
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  const src = audioCtx.createBufferSource(), g = audioCtx.createGain();
+  g.gain.value = 0.9; src.buffer = voiceBuf[type];
+  src.connect(g); g.connect(audioCtx.destination); src.start();
+}
+window.addEventListener("pointerdown", () => { loadVoices(); if (audioCtx && audioCtx.state === "suspended") audioCtx.resume(); }, { once: false });
 document.getElementById("soundBtn").onclick = (e) => {
   soundOn = !soundOn; e.target.textContent = soundOn ? "소리 켬" : "소리 끔";
 };
@@ -335,7 +366,7 @@ function startLevel(lv) {
   updateHud();
 }
 
-function newGame() { score = 0; combo = 0; startLevel(1); state = "play"; hideOverlay(); }
+function newGame() { melodyIdx = 0; score = 0; combo = 0; startLevel(1); state = "play"; hideOverlay(); }
 
 function typesOnBoard() {
   const set = new Set();
@@ -442,7 +473,8 @@ function resolve(r0, c0) {
       grid[r][c] = null;
     });
     score += group.length * 10 * combo;
-    beep(600 + combo * 80, 0.12, "sine", 0.2);
+    playMelodyNote();
+    playVoice(type);
     // 천장에 연결 안 된 버블 떨어뜨리기
     const keep = new Set();
     const stack = [];
