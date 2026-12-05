@@ -53,11 +53,14 @@
   #overlay { position: absolute; inset: 0; display: flex; justify-content: center; align-items: center; }
   #overlay.hidden { display: none; }
   .card {
-    background: var(--panel); border: 1px solid var(--ink); border-radius: 12px; padding: 26px 28px;
-    text-align: center; max-width: 300px; margin: 0 16px; box-shadow: 0 10px 30px rgba(0,0,0,.08);
+    background: var(--panel); border: 1px solid var(--ink); border-radius: 12px; padding: 24px 16px;
+    text-align: center; max-width: 340px; margin: 0 12px; box-shadow: 0 10px 30px rgba(0,0,0,.08);
   }
   .card h2 { margin: 0 0 10px; font-size: 34px; font-weight: normal; letter-spacing: -0.02em; }
   .card p { margin: 6px 0; line-height: 1.6; font-size: 17px; }
+  .rules span { display: block; white-space: nowrap; }
+  .card p.rules { font-size: clamp(13px, 4vw, 17px); }
+  .card p.sub.rules { font-size: clamp(11px, 3.4vw, 15px); }
   .card .sub { font-size: 15px; color: var(--soft); }
   .card button {
     margin-top: 14px; font: inherit; font-size: 22px; border: 0; border-radius: 8px;
@@ -541,8 +544,8 @@ function showMenu() {
   state = "menu";
   startLevel(1);
   showOverlay(`<h2>몽글 버블팡</h2>
-    <p>같은 친구 3마리 이상 붙이면 팡!<br>천장에서 떨어진 친구는 보너스 점수!</p>
-    <p class="sub">끌어서 조준 → 놓으면 발사<br>왼쪽 아래 작은 친구를 누르면 순서 바꾸기</p>
+    <p class="rules"><span>같은 친구 3마리 이상 붙이면 팡!</span><span>천장에서 떨어진 친구는 보너스 점수!</span></p>
+    <p class="sub rules"><span>끌어서 조준 → 놓으면 발사</span><span>왼쪽 아래 작은 친구를 누르면 순서 바꾸기</span></p>
     <button id="startBtn">시작!</button>${boardHtml(loadBoard())}`, () => {
     document.getElementById("startBtn").onclick = newGame;
   });
