@@ -33,12 +33,15 @@
     width: 100%; max-width: 420px; padding: 12px 16px 6px;
     display: flex; justify-content: space-between; align-items: center; font-size: 18px;
   }
-  header .title { font-size: 30px; letter-spacing: -0.02em; }
+  header .title { font-size: clamp(22px, 7vw, 30px); letter-spacing: -0.02em; white-space: nowrap; }
+  header > span:last-child { white-space: nowrap; }
+  @media (max-width: 400px) { header button { font-size: 13px; padding: 4px 7px; } }
   header .title em { font-style: normal; color: var(--accent); }
   header button {
-    font: inherit; font-size: 15px; border: 1px solid var(--line); border-radius: 8px;
-    background: var(--panel); color: var(--ink); padding: 6px 12px; cursor: pointer;
+    font: inherit; font-size: 14px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--panel); color: var(--ink); padding: 5px 9px; cursor: pointer; margin-left: 2px;
   }
+  header button.off { color: #aaa; text-decoration: line-through; }
   header button:hover { border-color: var(--ink); }
   .stats {
     width: 100%; max-width: 420px; padding: 4px 16px 8px; display: flex; justify-content: space-between;
@@ -79,8 +82,9 @@
 <header>
   <span class="title">몽글 <em>버블팡</em></span>
   <span>
-    <button id="soundBtn">소리 켬</button>
-    <button id="restartBtn">처음부터</button>
+    <button id="musicBtn">음악</button>
+    <button id="soundBtn">소리</button>
+    <button id="restartBtn">다시</button>
   </span>
 </header>
 <div class="stats">
@@ -170,6 +174,24 @@ function playMelodyNote() {
   beep(f * 2, 0.25, "sine", 0.18);
   beep(f * 4, 0.12, "triangle", 0.04);
 }
+const VOICE_VOL = 0.3;   // 목소리 크기 (0~1)
+const BGM_VOL = 0.12;    // 배경음악 크기 (0~1)
+// 배경음악: 현서가 만든 노래, 계속 반복
+let musicOn = true, bgmBuf = null, bgmSrc = null, bgmGain = null, bgmLoading = false;
+try { musicOn = localStorage.getItem("monggle-music") !== "off"; } catch (e) {}
+function loadBgm() {
+  if (bgmLoading || !audioCtx) return; bgmLoading = true;
+  fetch("sounds/bgm.m4a").then(r => r.arrayBuffer())
+    .then(b => new Promise((ok, no) => audioCtx.decodeAudioData(b, ok, no)))
+    .then(buf => { bgmBuf = buf; startBgm(); }).catch(() => {});
+}
+function startBgm() {
+  if (!musicOn || !bgmBuf || bgmSrc || !audioCtx) return;
+  bgmGain = audioCtx.createGain(); bgmGain.gain.value = BGM_VOL;
+  bgmSrc = audioCtx.createBufferSource(); bgmSrc.buffer = bgmBuf; bgmSrc.loop = true;
+  bgmSrc.connect(bgmGain); bgmGain.connect(audioCtx.destination); bgmSrc.start();
+}
+function stopBgm() { if (bgmSrc) { try { bgmSrc.stop(); } catch (e) {} bgmSrc = null; } }
 // 표정 목소리 (Web Audio로 미리 불러와서 바로 재생)
 const voiceBuf = {};
 let voicesLoading = false;
@@ -187,12 +209,19 @@ function playVoice(type) {
   if (!soundOn || !audioCtx || !voiceBuf[type]) return;
   if (audioCtx.state === "suspended") audioCtx.resume();
   const src = audioCtx.createBufferSource(), g = audioCtx.createGain();
-  g.gain.value = 0.9; src.buffer = voiceBuf[type];
+  g.gain.value = VOICE_VOL; src.buffer = voiceBuf[type];
   src.connect(g); g.connect(audioCtx.destination); src.start();
 }
-window.addEventListener("pointerdown", () => { loadVoices(); if (audioCtx && audioCtx.state === "suspended") audioCtx.resume(); }, { once: false });
+window.addEventListener("pointerdown", () => { loadVoices(); loadBgm(); startBgm(); if (audioCtx && audioCtx.state === "suspended") audioCtx.resume(); }, { once: false });
+const musicBtn = document.getElementById("musicBtn");
+musicBtn.classList.toggle("off", !musicOn);
+musicBtn.onclick = () => {
+  musicOn = !musicOn; musicBtn.classList.toggle("off", !musicOn);
+  try { localStorage.setItem("monggle-music", musicOn ? "on" : "off"); } catch (e) {}
+  if (musicOn) { loadVoices(); loadBgm(); startBgm(); } else stopBgm();
+};
 document.getElementById("soundBtn").onclick = (e) => {
-  soundOn = !soundOn; e.target.textContent = soundOn ? "소리 켬" : "소리 끔";
+  soundOn = !soundOn; e.target.classList.toggle("off", !soundOn);
 };
 
 // ---------------- 캐릭터 그리기 ----------------
