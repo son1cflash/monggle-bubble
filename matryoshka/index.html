@@ -93,6 +93,9 @@ const LAYERS = [
   { name: "막내", color: "#e0a020", face: "images/face.png" },
 ];
 const SIZES = [124, 100, 80, 62];   // 몸 크기 (키, 큰 것부터)
+// 몸이 깨질수록 어려워져요 (바깥 몸부터 순서대로)
+const SPEED_UP = [1, 1.12, 1.25, 1.4];    // 속도 배수
+const CROWD = [1, 0.8, 0.62, 0.48];       // 장애물 사이 여유 (작을수록 장애물이 많아요)
 
 // ---------------- 기본 설정 ----------------
 let W = 960; const H = 540, GROUND = 462, PX = 190;
@@ -199,13 +202,13 @@ updateSoundBtn();
 
 // ---------------- 게임 상태 ----------------
 let state = "ready";   // ready | play | pause | over
-let player, obstacles, pickups, shells, chips, speed, dist, time, nextGap, shake, best, lastPattern;
+let player, obstacles, pickups, shells, chips, speed, speedMul, dist, time, nextGap, shake, best, lastPattern, banner;
 best = +localStorage.getItem("matryoshka_best") || 0;
 
 function reset() {
   player = { y: GROUND, vy: 0, ground: true, jumps: 2, slide: false, layer: 0, inv: 0, spin: 0, grow: 0 };
   obstacles = []; pickups = []; shells = []; chips = [];
-  speed = START_SPEED; dist = 0; time = 0; nextGap = 500; shake = 0; lastPattern = "";
+  speed = START_SPEED; speedMul = 1; banner = null; dist = 0; time = 0; nextGap = 500; shake = 0; lastPattern = "";
 }
 reset();
 
@@ -273,7 +276,7 @@ function showCard(kind) {
   if (kind === "ready") {
     card.innerHTML = `<h2><b>와장창</b> 마트료시카</h2>
       <p>${how}</p>
-      <p class="sub"><span>부딪치면 몸이 하나씩 깨져서 작아져요.</span><span>몸 4개가 다 깨지면 끝!</span><span>금색 조각을 먹으면 몸이 하나 돌아와요.</span></p>
+      <p class="sub"><span>부딪치면 몸이 하나씩 깨져서 작아져요.</span><span>몸 4개가 다 깨지면 끝!</span><span>작아질수록 빨라지고 장애물도 많아져요.</span><span>금색 조각을 먹으면 몸이 하나 돌아와요.</span></p>
       <button id="go">시작</button>`;
   } else if (kind === "pause") {
     card.innerHTML = `<h2>잠깐 멈춤</h2><p>${Math.floor(dist / 40)}m 달리는 중</p><button id="go">계속</button>`;
@@ -292,6 +295,7 @@ function spawn() {
   const t = time;
   const opts = [["crate", 4]];
   if (t > 4) opts.push(["bar", 3]);
+  if (t > 6) opts.push(["pit", 3]);
   if (t > 9) opts.push(["tall", 2.5]);
   if (t > 14) opts.push(["bird", 2.5]);
   if (t > 20) opts.push(["crate2", 2]);
@@ -319,15 +323,22 @@ function spawn() {
     const w = 150 + Math.random() * 120;
     obstacles.push({ type, x, y: -40, w, h: GROUND - BAR_GAP + 40 }); width = w; gapK = 0.7;
   } else if (type === "bird") {
-    obstacles.push({ type, x, y: GROUND - 112, w: 58, h: 40, flap: Math.random() * 6 }); width = 58;
+    // 새 높이는 지금 몸 크기에 맞춰요 (작아지면 새도 낮게 날아요)
+    const bottom = GROUND - SIZES[player.layer] * 0.55;
+    obstacles.push({ type, x, y: bottom - 40, w: 58, h: 40, flap: Math.random() * 6 }); width = 58;
   } else if (type === "birdLow") {
-    obstacles.push({ type: "bird", x, y: GROUND - 92, w: 58, h: 34, flap: Math.random() * 6, wave: true, baseY: GROUND - 92 }); width = 58;
+    const bottom = GROUND - SIZES[player.layer] * 0.42;
+    obstacles.push({ type: "bird", x, y: bottom - 34, w: 58, h: 34, flap: Math.random() * 6, wave: true, baseY: bottom - 34 }); width = 58;
+  } else if (type === "pit") {
+    const w = 90 + Math.random() * 60;
+    obstacles.push({ type, x, y: GROUND, w, h: H - GROUND }); width = w; gapK = 0.8;
   }
   // 몸이 깨져 있으면 가끔 금색 조각이 나와요
   if (player.layer > 0 && Math.random() < 0.13) {
     pickups.push({ x: x + width + speed * gapK * 0.55, y: GROUND - 150 - Math.random() * 60, t: 0 });
   }
-  nextGap = width + speed * gapK + 140 + Math.random() * speed * 0.8;
+  const crowd = CROWD[Math.min(player.layer, CROWD.length - 1)];
+  nextGap = width + speed * gapK + (140 + Math.random() * speed * 0.8) * crowd;
 }
 
 // ---------------- 충돌 상자 ----------------
@@ -358,27 +369,43 @@ function breakLayer() {
   p.layer++;
   if (p.layer >= LAYERS.length) { gameOver(); return; }
   p.inv = INVULN; p.grow = -1;
+  banner = { text: p.layer === LAYERS.length - 1 ? "마지막 몸! 더 빨라진다!" : "더 빨라진다!", t: 1.4 };
 }
 function gameOver() {
   state = "over"; sfx.over();
   const m = Math.floor(dist / 40);
   if (m > best) { best = m; localStorage.setItem("matryoshka_best", best); }
-  setTimeout(() => showCard("over"), 900);
+  setTimeout(() => { if (state === "over") showCard("over"); }, 900);
 }
 
 // ---------------- 업데이트 ----------------
 function update(dt) {
   if (state === "play") {
-    time += dt; speed = Math.min(MAX_SPEED, START_SPEED + time * ACCEL);
+    time += dt;
+    speedMul += (SPEED_UP[Math.min(player.layer, SPEED_UP.length - 1)] - speedMul) * Math.min(1, dt * 2);
+    speed = Math.min(1000, Math.min(MAX_SPEED, START_SPEED + time * ACCEL) * speedMul);
+    if (banner && (banner.t -= dt) <= 0) banner = null;
     const move = speed * dt; dist += move;
     nextGap -= move; if (nextGap <= 0) spawn();
 
     const p = player;
+    // 발밑이 구덩이인지
+    const overPit = obstacles.some(o => o.type === "pit" && PX - 12 > o.x && PX + 12 < o.x + o.w);
+    if (p.ground && overPit) { p.ground = false; p.jumps = 0; p.vy = 0; p.falling = true; }
     p.slide = slideHeld && p.ground;
     if (!p.ground) {
       p.vy += (slideHeld && p.vy > -200 ? FAST_FALL : GRAV) * dt;
+      const prevY = p.y;
       p.y += p.vy * dt;
-      if (p.y >= GROUND) { p.y = GROUND; p.vy = 0; p.ground = true; p.jumps = 2; puff(PX, GROUND, 4); }
+      if (p.y >= GROUND && prevY <= GROUND + 1 && !overPit) { p.y = GROUND; p.vy = 0; p.ground = true; p.jumps = 2; p.falling = false; puff(PX, GROUND, 4); }
+      else if (p.y > GROUND) p.falling = true;
+      if (p.y > GROUND + 80) {
+        // 구덩이에 빠지면 몸이 깨지고 튀어 올라와요
+        if (p.inv <= 0) breakLayer();
+        if (state !== "play") return;
+        p.y = GROUND + 70; p.vy = -1100; p.jumps = 1; p.falling = false;
+        if (p.inv <= 0) p.inv = 0.6;
+      }
     }
     if (p.spin > 0) p.spin = Math.max(0, p.spin - dt * 2.8);
     if (p.inv > 0) p.inv -= dt;
@@ -386,7 +413,7 @@ function update(dt) {
 
     for (const o of obstacles) {
       o.x -= move;
-      if (o.type === "bird") { o.flap += dt * 12; if (o.wave) o.y = o.baseY + Math.sin(o.flap * 0.35) * 16; }
+      if (o.type === "bird") { o.flap += dt * 12; if (o.wave) o.y = o.baseY - Math.abs(Math.sin(o.flap * 0.35)) * 18; }
     }
     obstacles = obstacles.filter(o => o.x + o.w > -50);
     for (const k of pickups) k.x -= move, k.t += dt;
@@ -395,6 +422,7 @@ function update(dt) {
     const pb = playerBox();
     if (p.inv <= 0) {
       for (const o of obstacles) {
+        if (o.type === "pit") continue;
         const ob = { x: o.x + 4, y: o.y + 4, w: o.w - 8, h: o.h - 8 };
         if (hit(pb, ob)) { breakLayer(); break; }
       }
@@ -490,6 +518,7 @@ function drawPlayer() {
   const sh = Math.max(0.3, 1 - (GROUND - p.y) / 300);
   ctx.beginPath(); ctx.ellipse(PX, GROUND + 2, (p.slide ? h * 0.5 : w * 0.45) * sh, 6 * sh, 0, 0, 7); ctx.fill();
   ctx.save();
+  if (p.y > GROUND - 2) { ctx.beginPath(); ctx.rect(0, -100, W, GROUND + 100); ctx.clip(); }   // 구덩이 속은 안 보이게
   if (p.slide) {
     ctx.translate(PX + h / 2, p.y); ctx.scale(1, 0.62); ctx.translate(0, -w / 2); ctx.rotate(-Math.PI / 2);
     drawDoll(h, L);
@@ -559,6 +588,13 @@ function drawObstacle(o) {
     // 위험 표시
     ctx.fillStyle = "#c8282e"; ctx.font = "20px ChosunGs, serif"; ctx.textAlign = "center";
     ctx.fillText("숙여!", o.x + o.w / 2, bottom - 8);
+  } else if (o.type === "pit") {
+    ctx.fillStyle = "#fff"; ctx.fillRect(o.x, GROUND - 2, o.w, H - GROUND + 2);
+    const g = ctx.createLinearGradient(0, GROUND, 0, H);
+    g.addColorStop(0, "#3a3a3a"); g.addColorStop(1, "#111");
+    ctx.fillStyle = g; ctx.fillRect(o.x + 6, GROUND, o.w - 12, H - GROUND);
+    ctx.beginPath(); ctx.moveTo(o.x - 2, GROUND); ctx.lineTo(o.x + 6, GROUND); ctx.lineTo(o.x + 6, H);
+    ctx.moveTo(o.x + o.w + 2, GROUND); ctx.lineTo(o.x + o.w - 6, GROUND); ctx.lineTo(o.x + o.w - 6, H); ctx.stroke();
   } else if (o.type === "bird") {
     const cx = o.x + o.w / 2, cy = o.y + o.h / 2, f = Math.sin(o.flap);
     ctx.fillStyle = "#fff";
@@ -592,6 +628,11 @@ function drawHud() {
   ctx.fillText(Math.floor(dist / 40) + "m", W - 20, 46);
   ctx.fillStyle = "#8a8a8a"; ctx.font = "17px ChosunGs, serif";
   ctx.fillText("최고 " + best + "m", W - 20, 70);
+  if (banner && state === "play") {
+    ctx.save(); ctx.globalAlpha = Math.min(1, banner.t * 2); ctx.textAlign = "center";
+    ctx.fillStyle = "#c8282e"; ctx.font = "34px ChosunGs, serif";
+    ctx.fillText(banner.text, W / 2, 150 - (1.4 - banner.t) * 20); ctx.restore();
+  }
 }
 
 function draw() {
@@ -599,8 +640,9 @@ function draw() {
   if (shake > 0) ctx.translate((Math.random() - 0.5) * 14 * shake / 0.35, (Math.random() - 0.5) * 14 * shake / 0.35);
   drawBg();
   for (const k of pickups) drawPickup(k);
-  for (const o of obstacles) drawObstacle(o);
+  for (const o of obstacles) if (o.type !== "pit") drawObstacle(o);
   drawPlayer();
+  for (const o of obstacles) if (o.type === "pit") drawObstacle(o);
   for (const s of shells) {
     ctx.save(); ctx.globalAlpha = Math.min(1, s.life * 1.5);
     ctx.translate(s.x, s.y); ctx.rotate(s.rot);
