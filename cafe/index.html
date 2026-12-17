@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>몽글 티하우스</title>
+<meta name="claude:search" content="몽글 티하우스는 버블티 카페를 운영하는 캐주얼 타이쿤 게임입니다. 귀여운 동물 손님의 주문을 듣고 컵, 토핑, 얼음, 당도, 차와 우유를 골라 음료를 만들어 내면 정확도에 따라 돈과 팁을 받습니다. 하루가 끝나면 번 돈으로 새 메뉴와 가게 꾸미기를 삽니다. 딸기우유색 벽과 나무 카운터의 아기자기한 카페 화면입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --wall:#f7b9c4; --wall2:#f39aab; --ink:#4a2c22; --cream:#fff8ef; --wood:#c98a56; --wood2:#a86a3c;
+  --mint:#3fbf9f; --mint2:#2a9a7e; --berry:#e2475f; --gold:#f4b63c; --tile:#e9f7f2;
+  --font:"Jua","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--ink);color:var(--ink);font:16px/1.4 var(--font);overflow:hidden;
+  user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+button{font:inherit;color:inherit;cursor:pointer}
+#app{position:relative;height:100%;max-width:1100px;margin:0 auto;display:flex;flex-direction:column;background:var(--wall)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:8px 12px;background:var(--ink);color:var(--cream)}
+header h1{margin:0;font-weight:normal;font-size:clamp(20px,5vw,28px);line-height:1;white-space:nowrap;flex:1 0 auto}
+header h1 em{font-style:normal;color:var(--wall)}
+.hud{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.pill:empty{display:none}
+.pill{background:rgba(255,255,255,.12);border-radius:99px;padding:4px 10px;font-size:15px;white-space:nowrap}
+.pill b{font-weight:normal;color:var(--gold)}
+header button{background:var(--cream);color:var(--ink);border:0;border-radius:10px;padding:6px 10px;font-size:14px;min-height:34px}
+header button.off{opacity:.5;text-decoration:line-through}
+main{position:relative;flex:1;min-height:0}
+.scene{position:absolute;inset:0;display:flex;flex-direction:column}
+.hidden{display:none!important}
+
+/* ---------- 카운터 ---------- */
+#counter{background:
+  radial-gradient(circle at 20px 20px,rgba(255,255,255,.35) 3px,transparent 4px) 0 0/40px 40px,var(--wall)}
+.wallrow{position:relative;flex:1;min-height:0;display:flex;justify-content:space-between;padding:12px 14px 0;gap:10px}
+.board{background:var(--ink);color:var(--cream);border:6px solid var(--wood2);border-radius:12px;padding:8px 12px;
+  align-self:flex-start;min-width:150px;max-width:46%;font-size:14px;box-shadow:0 6px 0 rgba(0,0,0,.12)}
+.board h3{margin:0 0 4px;font-weight:normal;color:var(--gold);font-size:17px}
+.board div{display:flex;justify-content:space-between;gap:10px;white-space:nowrap}
+.board div span:last-child{color:#f8d9a8}
+.window{width:min(30vw,200px);aspect-ratio:1.1;border:8px solid var(--cream);border-radius:90px 90px 12px 12px;
+  background:linear-gradient(#bfe6ff,#e8f6ff 70%,#c9efd9 70%);align-self:flex-start;position:relative;overflow:hidden}
+.window::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:6px;margin-left:-3px;background:var(--cream)}
+.deco{position:absolute;bottom:0}
+#neon{left:50%;transform:translateX(-50%);bottom:12px;color:#fff;font-size:clamp(18px,4vw,26px);
+  text-shadow:0 0 6px #ff6f91,0 0 14px #ff6f91;border:3px solid #fff;border-radius:14px;padding:2px 12px;box-shadow:0 0 10px #ff6f91,inset 0 0 8px #ff6f91}
+#lamp{left:calc(50% - 35px);top:0;bottom:auto}
+#plant{right:10px}
+.stage{position:relative;height:min(44vh,330px);flex:none}
+#cust{position:absolute;bottom:-6px;left:8%;width:min(42vw,240px);transition:transform .6s cubic-bezier(.3,1.4,.5,1),opacity .4s}
+#cust.out{transform:translateX(120vw);opacity:0}
+#cust svg{width:100%;display:block;animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-5px)}}
+.bubble{position:absolute;left:calc(8% + min(42vw,240px) - 10px);right:12px;bottom:46%;background:#fff;border:3px solid var(--ink);
+  border-radius:20px;padding:12px 14px;font-size:clamp(16px,3.6vw,21px);box-shadow:0 5px 0 rgba(74,44,34,.15)}
+.bubble::before{content:"";position:absolute;left:-14px;bottom:18px;border:10px solid transparent;border-right:14px solid var(--ink);border-left:0}
+.bubble small{display:block;color:#9a7a6c;font-size:14px;margin-bottom:2px}
+.desk{flex:none;height:clamp(110px,22vh,170px);background:linear-gradient(var(--wood) 0 18px,var(--wood2) 18px 24px,var(--wood) 24px);
+  border-top:6px solid #e8b886;display:flex;align-items:center;justify-content:center;gap:12px;padding:10px;position:relative;z-index:2}
+#jar{position:absolute;right:16px;top:-46px}
+.big{background:var(--mint);color:#fff;border:0;border-radius:16px;padding:12px 26px;font-size:clamp(19px,4.4vw,24px);
+  box-shadow:0 5px 0 var(--mint2);min-height:52px}
+.big:active{transform:translateY(3px);box-shadow:0 2px 0 var(--mint2)}
+.big.pink{background:var(--berry);box-shadow:0 5px 0 #b02c43}
+.big.cream{background:var(--cream);color:var(--ink);box-shadow:0 5px 0 #d9c4ad}
+.result{position:absolute;right:12px;top:12px;left:auto;background:var(--cream);border:3px solid var(--ink);border-radius:18px;
+  padding:10px 14px;text-align:center;min-width:180px;z-index:3;animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+.stars{font-size:30px;letter-spacing:2px;color:var(--gold);line-height:1}
+.stars i{font-style:normal;color:#e3cfc0}
+.result .money{font-size:22px;color:var(--mint2)}
+.result .tip{font-size:16px;color:var(--berry)}
+.result .why{font-size:14px;color:#8b6b5d;margin-top:4px;max-width:240px}
+
+/* ---------- 제조대 ---------- */
+#bar{background:linear-gradient(var(--tile) 1px,transparent 1px) 0 0/34px 34px,linear-gradient(90deg,var(--tile) 1px,#fff 1px) 0 0/34px 34px;
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;}
+#ticket{margin:8px 10px 0;background:#fffdf6;border:2px dashed #c9a993;border-radius:10px;padding:7px 12px;display:flex;gap:10px;align-items:center}
+#ticket .face{width:42px;flex:none}
+#ticket .txt{flex:1;font-size:clamp(15px,3.6vw,19px)}
+#ticket .bar{height:8px;background:#f0e2d6;border-radius:9px;overflow:hidden;margin-top:4px}
+#ticket .bar i{display:block;height:100%;background:var(--mint);border-radius:9px;transition:width .3s linear}
+.work{display:flex;align-items:center;justify-content:center;gap:10px;position:relative;padding:4px}
+#cup{height:100%;max-height:340px;width:auto;aspect-ratio:200/270;overflow:visible}
+#cup.shake{animation:shake .5s}
+@keyframes shake{25%{transform:rotate(-6deg)}75%{transform:rotate(6deg)}}
+.readout{position:absolute;left:10px;top:8px;background:rgba(255,255,255,.9);border:2px solid var(--ink);border-radius:12px;padding:6px 10px;font-size:15px;line-height:1.5}
+.readout b{font-weight:normal;color:var(--berry)}
+.station{background:var(--wood);border-top:6px solid #e8b886;padding:8px 8px 4px}
+#tabs{display:none;gap:4px;margin-bottom:6px}
+#tabs button{flex:1;border:0;border-radius:10px;padding:8px 4px;background:var(--wood2);color:var(--cream);font-size:15px;min-height:40px}
+#tabs button.on{background:var(--cream);color:var(--ink)}
+#panel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.sec{background:rgba(255,255,255,.18);border-radius:12px;padding:6px}
+.sec h4{margin:0 0 4px;font-weight:normal;color:var(--cream);font-size:14px}
+.sec .row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.ing{background:var(--cream);border:0;border-radius:12px;padding:6px 4px;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-size:14px;line-height:1.1;box-shadow:0 4px 0 #d9c4ad;touch-action:none}
+.ing svg{width:30px;height:30px;margin-bottom:3px;pointer-events:none}
+.ing:active,.ing.on{transform:translateY(3px);box-shadow:0 1px 0 #d9c4ad;background:#fff}
+.ing.sel{outline:3px solid var(--mint);outline-offset:-3px}
+.ing:disabled{opacity:.45}
+.actions{display:flex;gap:8px;padding:8px;background:var(--wood2)}
+.actions .big{flex:1;padding:10px;font-size:19px;min-height:48px}
+
+@media (max-width:760px){
+  .pill{font-size:13px;padding:3px 8px} header button{padding:5px 8px;font-size:13px}
+  #tabs{display:flex}
+  #panel{grid-template-columns:minmax(0,1fr)}
+  .sec{display:none;background:none;padding:0}
+  .sec h4{display:none}
+  .sec.on{display:block}
+  .sec .row{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .readout{font-size:13px}
+}
+@media (min-width:761px){
+  #bar{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);grid-template-rows:auto minmax(0,1fr) auto}
+  #ticket{grid-column:1/3}
+  .work{grid-row:2}
+  .station{grid-row:2;grid-column:2;border-top:0;border-left:6px solid #e8b886;overflow:auto}
+  #panel{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .actions{grid-column:1/3}
+}
+
+/* ---------- 모달 ---------- */
+#modal{position:absolute;inset:0;background:rgba(74,44,34,.55);display:flex;align-items:center;justify-content:center;z-index:10;padding:12px}
+.card{background:var(--cream);border-radius:22px;border:4px solid var(--ink);padding:18px;max-width:520px;width:100%;max-height:100%;overflow:auto;text-align:center}
+.card h2{margin:0 0 6px;font-weight:normal;font-size:clamp(28px,7vw,44px);line-height:1.05}
+.card h2 em{font-style:normal;color:var(--berry)}
+.card p{margin:6px 0;line-height:1.5}
+.card .sub{color:#8b6b5d;font-size:15px}
+.card .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.sum div{background:#fff;border-radius:12px;padding:8px 4px;font-size:14px;color:#8b6b5d}
+.sum b{display:block;font-weight:normal;font-size:22px;color:var(--ink)}
+.shop{display:grid;gap:8px;text-align:left;margin-top:8px}
+.shop h3{margin:8px 0 0;font-weight:normal;font-size:18px}
+.item{display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:8px 10px}
+.item .nm{flex:1}
+.item .nm small{display:block;color:#8b6b5d;font-size:13px}
+.item button{border:0;border-radius:10px;background:var(--mint);color:#fff;padding:8px 12px;min-width:84px;min-height:40px}
+.item button:disabled{background:#d8cbbf}
+.item.own button{background:none;color:var(--mint2)}
+.recipe{display:grid;gap:6px;text-align:left}
+.recipe div{background:#fff;border-radius:12px;padding:8px 10px}
+.recipe b{font-weight:normal;color:var(--berry)}
+.chip{display:inline-block;background:var(--tile);border-radius:8px;padding:1px 7px;margin:2px 2px 0 0;font-size:14px}
+.legend{font-size:14px;color:#8b6b5d;text-align:left;background:#fff;border-radius:12px;padding:8px 10px;margin-top:8px}
+.float{position:absolute;pointer-events:none;font-size:22px;color:var(--mint2);animation:up 1.1s ease-out forwards;z-index:5}
+@keyframes up{to{transform:translateY(-70px);opacity:0}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>몽글 <em>티하우스</em></h1>
+    <div class="hud">
+      <span class="pill" id="hDay">1일차</span>
+      <span class="pill" id="hLeft">손님 0/0</span>
+      <span class="pill"><b id="hMoney">0</b>원</span>
+      <button id="bRecipe">레시피</button>
+      <button id="bSound">소리</button>
+    </div>
+  </header>
+  <main>
+    <section id="counter" class="scene">
+      <div class="wallrow">
+        <div class="board" id="board"></div>
+        <div class="window"></div>
+        <div class="deco hidden" id="neon">OPEN</div>
+        <div class="deco hidden" id="lamp"><svg width="70" height="90" viewBox="0 0 70 90"><path d="M35 0 v40" stroke="#4a2c22" stroke-width="3"/><path d="M10 62 q25 -40 50 0z" fill="#ffd166" stroke="#4a2c22" stroke-width="3"/><circle cx="35" cy="66" r="8" fill="#fff6b0"/><circle cx="35" cy="70" r="26" fill="#fff6b0" opacity=".25"/></svg></div>
+        <div class="deco hidden" id="plant"><svg width="90" height="120" viewBox="0 0 90 120"><path d="M45 80 q-40 -10 -38 -50 q30 4 38 50z M45 80 q40 -14 40 -56 q-32 6 -40 56z M45 80 q-8 -40 6 -74 q14 34 -6 74z" fill="#5fbf6a" stroke="#2f7d3a" stroke-width="3"/><path d="M20 78 h50 l-6 40 h-38z" fill="#e98a5d" stroke="#4a2c22" stroke-width="3"/></svg></div>
+      </div>
+      <div class="stage">
+        <div id="cust" class="out"></div>
+        <div class="bubble hidden" id="bubble"></div>
+      </div>
+      <div class="result hidden" id="result"></div>
+      <div class="desk">
+        <div class="deco hidden" id="jar"><svg width="54" height="60" viewBox="0 0 54 60"><rect x="8" y="10" width="38" height="46" rx="10" fill="#dff4ff" fill-opacity=".7" stroke="#4a2c22" stroke-width="3"/><rect x="12" y="4" width="30" height="8" rx="3" fill="#c98a56" stroke="#4a2c22" stroke-width="2"/><circle cx="20" cy="44" r="6" fill="#f4b63c"/><circle cx="32" cy="46" r="6" fill="#f4b63c"/><circle cx="26" cy="36" r="6" fill="#f4b63c"/><text x="27" y="28" font-size="9" text-anchor="middle" fill="#4a2c22">TIP</text></svg></div>
+        <button class="big hidden" id="bTake">주문 받기</button>
+      </div>
+    </section>
+
+    <section id="bar" class="scene hidden">
+      <div id="ticket"></div>
+      <div class="work">
+        <div class="readout" id="readout"></div>
+        <svg id="cup" viewBox="0 0 200 270"></svg>
+      </div>
+      <div class="station">
+        <nav id="tabs"></nav>
+        <div id="panel"></div>
+      </div>
+      <div class="actions">
+        <button class="big cream" id="bTrash">다시 만들기</button>
+        <button class="big pink" id="bServe">뚜껑 닫고 내기</button>
+      </div>
+    </section>
+  </main>
+  <div id="modal" class="hidden"><div class="card" id="card"></div></div>
+</div>
+
+<script>
+{
+/* ================= 데이터 ================= */
+// 여기서 메뉴·가격·재료를 바꿀 수 있어요.
+const LIQ = {
+  black: {name:'홍차', color:'#a5532a'},
+  green: {name:'재스민 녹차', color:'#d6c25a'},
+  oolong:{name:'우롱차', color:'#b87a2e'},
+  milk:  {name:'우유', color:'#fbf6ec'},
+};
+const TOP = {
+  pearl:  {name:'타피오카 펄', color:'#3b2318'},
+  coco:   {name:'코코넛 젤리', color:'#f3f0e4'},
+  pudding:{name:'푸딩', color:'#f6c84c'},
+  brown:  {name:'흑당 시럽', color:'#5a2c14'},
+  foam:   {name:'치즈폼', color:'#fffaf0'},
+};
+const FRUIT = {
+  mango:{name:'망고', color:'#f7a823'},
+  straw:{name:'딸기', color:'#e8455c'},
+  grape:{name:'청포도', color:'#9ccf4a'},
+};
+const MENU = [
+  {id:'milk',    name:'클래식 밀크티',   price:3500, liq:['black','milk']},
+  {id:'pearl',   name:'펄 밀크티',      price:4000, liq:['black','milk'], top:['pearl']},
+  {id:'jasmine', name:'재스민 그린티',   price:3000, liq:['green']},
+  {id:'mango',   name:'망고 그린티',    price:4300, liq:['green'], fruit:['mango']},
+  {id:'straw',   name:'딸기 라떼',      price:4500, liq:['milk'], fruit:['straw'], cost:2500},
+  {id:'foam',    name:'치즈폼 우롱티',   price:4500, liq:['oolong'], top:['foam'], cost:3500},
+  {id:'brown',   name:'흑당 펄 라떼',    price:5000, liq:['milk'], top:['brown','pearl'], cost:5000},
+  {id:'grape',   name:'청포도 코코넛티', price:4800, liq:['green'], top:['coco'], fruit:['grape'], cost:6000},
+  {id:'pudding', name:'푸딩 밀크티',    price:4800, liq:['black','milk'], top:['pudding'], cost:7000},
+];
+const UPGRADES = [
+  {id:'jar',   name:'팁 유리병',     desc:'팁이 30% 늘어요', cost:3000},
+  {id:'plant', name:'몬스테라 화분', desc:'손님이 20% 더 오래 기다려 줘요', cost:3000},
+  {id:'neon',  name:'OPEN 네온 간판', desc:'하루 손님이 2명 늘어요', cost:6000},
+  {id:'lamp',  name:'포근한 조명',   desc:'팁이 20% 더 늘어요', cost:8000},
+];
+const SUGAR = [0,30,50,70,100];
+const ICE = ['얼음 없이','얼음 적게','얼음 보통','얼음 많이'];
+const ICE_PLAIN = ['얼음 없이요.','얼음 적게요.','얼음 보통으로요.','얼음 많이요.'];
+const SUGAR_SAY = ['설탕은 하나도 넣지 말아 주세요','조금만 달게 해 주세요','적당히 달게요','꽤 달달하게요','아주아주 달게요!'];
+const ICE_SAY = ['얼음은 빼 주세요.','얼음은 조금만요.','얼음은 보통으로요.','얼음 듬뿍이요!'];
+const ANIMALS = ['bunny','bear','cat','hamster','frog','pup','duck','penguin'];
+const ANIMAL_NAME = {bunny:'토끼',bear:'곰',cat:'고양이',hamster:'햄스터',frog:'개구리',pup:'강아지',duck:'오리',penguin:'펭귄'};
+const FUR = ['#fff4ea','#f2d3b3','#d9a273','#c9c9d6','#ffe28a','#b9e3a4','#f6c6d4','#cfe4f7'];
+const SHIRT = ['#7fc8f8','#ffb3c6','#b5ead7','#ffd166','#c3aed6','#f4978e'];
+const SAY = {
+  3:['완전 내 스타일이에요!','와, 여기 단골 할래요!','최고의 한 잔이에요!'],
+  2:['맛있네요, 고마워요!','좋아요, 잘 마실게요.','음~ 괜찮은데요?'],
+  1:['음… 마실 만은 해요.','제가 시킨 거랑 좀 다른데…','그럭저럭이네요.'],
+  0:['이건 제가 시킨 게 아니에요!','으앙, 이게 뭐예요…','다음엔 제대로 부탁해요…'],
+};
+
+/* ================= 상태 ================= */
+const KEY = 'monggle-cafe-v1';
+const fresh = () => ({day:1, money:0, unlocked:['milk','pearl','jasmine','mango'], up:[], best:0, total:0});
+let S = fresh();
+let D = null;     // 오늘 진행 상황
+let C = null;     // 지금 손님 {cust, order, drink, t0, patience}
+let sound = true;
+const $ = id => document.getElementById(id);
+const rnd = n => Math.floor(Math.random()*n);
+const pick = a => a[rnd(a.length)];
+const wpick = (a,w) => { let s=w.reduce((x,y)=>x+y,0), r=Math.random()*s; for(let i=0;i<a.length;i++){ if((r-=w[i])<0) return a[i]; } return a[a.length-1]; };
+const won = n => n.toLocaleString('ko-KR');
+const menuOf = id => MENU.find(m=>m.id===id);
+const has = id => S.up.includes(id);
+
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+function load(){ try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.day) return Object.assign(fresh(), s); }catch(e){} return null; }
+
+/* ================= 소리 ================= */
+let ac = null, pourNode = null;
+function audio(){ if(!ac){ try{ ac = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(ac && ac.state==='suspended') ac.resume(); return ac; }
+function tone(f, d=.1, type='sine', v=.12, when=0){
+  if(!sound || !audio()) return;
+  const t = ac.currentTime + when, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t+d);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t+d+.02);
+}
+const sfx = {
+  pop(){ tone(520,.07,'sine',.14); tone(780,.06,'sine',.08,.04); },
+  plop(){ tone(300,.12,'triangle',.15); },
+  ice(){ tone(1800,.05,'square',.03); tone(2400,.05,'square',.02,.05); },
+  coin(){ tone(988,.08,'square',.05); tone(1319,.2,'square',.05,.08); },
+  bell(){ tone(1568,.5,'triangle',.08); tone(2093,.4,'triangle',.05,.12); },
+  bad(){ tone(220,.25,'sawtooth',.05); tone(180,.3,'sawtooth',.05,.15); },
+  seal(){ tone(140,.2,'square',.05); tone(900,.06,'sine',.08,.2); },
+};
+function pourStart(){
+  if(!sound || !audio() || pourNode) return;
+  const len = ac.sampleRate, buf = ac.createBuffer(1,len,ac.sampleRate), d = buf.getChannelData(0);
+  for(let i=0;i<len;i++) d[i] = Math.random()*2-1;
+  const s = ac.createBufferSource(); s.buffer = buf; s.loop = true;
+  const f = ac.createBiquadFilter(); f.type='bandpass'; f.frequency.value = 900; f.Q.value = .8;
+  const g = ac.createGain(); g.gain.value = .07;
+  s.connect(f).connect(g).connect(ac.destination); s.start(); pourNode = s;
+}
+function pourStop(){ if(pourNode){ try{ pourNode.stop(); }catch(e){} pourNode = null; } }
+
+/* ================= 손님 그림 ================= */
+function custSVG(c, mood='idle'){
+  const fur=c.fur, ink='#4a2c22', pink='#ff9db0';
+  let ears='', face='', extra='';
+  const eyeY = 108;
+  switch(c.type){
+    case 'bunny': ears=`<ellipse cx="76" cy="40" rx="15" ry="42" fill="${fur}" stroke="${ink}" stroke-width="4"/><ellipse cx="124" cy="40" rx="15" ry="42" fill="${fur}" stroke="${ink}" stroke-width="4"/><ellipse cx="76" cy="44" rx="6" ry="28" fill="${pink}"/><ellipse cx="124" cy="44" rx="6" ry="28" fill="${pink}"/>`; break;
+    case 'bear': ears=`<circle cx="54" cy="60" r="21" fill="${fur}" stroke="${ink}" stroke-width="4"/><circle cx="146" cy="60" r="21" fill="${fur}" stroke="${ink}" stroke-width="4"/><circle cx="54" cy="60" r="9" fill="${pink}"/><circle cx="146" cy="60" r="9" fill="${pink}"/>`; extra=`<ellipse cx="100" cy="128" rx="22" ry="15" fill="#fff3e6" opacity=".8"/>`; break;
+    case 'cat': ears=`<path d="M48 78 L56 28 L90 54 Z" fill="${fur}" stroke="${ink}" stroke-width="4" stroke-linejoin="round"/><path d="M152 78 L144 28 L110 54 Z" fill="${fur}" stroke="${ink}" stroke-width="4" stroke-linejoin="round"/><path d="M58 64 L61 42 L78 56 Z" fill="${pink}"/><path d="M142 64 L139 42 L122 56 Z" fill="${pink}"/>`; extra=`<path d="M40 118 h22 M40 128 h22 M138 118 h22 M138 128 h22" stroke="${ink}" stroke-width="2.5" stroke-linecap="round"/>`; break;
+    case 'hamster': ears=`<circle cx="58" cy="58" r="14" fill="${fur}" stroke="${ink}" stroke-width="4"/><circle cx="142" cy="58" r="14" fill="${fur}" stroke="${ink}" stroke-width="4"/>`; extra=`<ellipse cx="58" cy="128" rx="20" ry="16" fill="#fff" opacity=".7"/><ellipse cx="142" cy="128" rx="20" ry="16" fill="#fff" opacity=".7"/>`; break;
+    case 'frog': ears=`<circle cx="70" cy="56" r="22" fill="${fur}" stroke="${ink}" stroke-width="4"/><circle cx="130" cy="56" r="22" fill="${fur}" stroke="${ink}" stroke-width="4"/><circle cx="70" cy="56" r="13" fill="#fff"/><circle cx="130" cy="56" r="13" fill="#fff"/>`; break;
+    case 'pup': extra=`<ellipse cx="44" cy="100" rx="17" ry="34" fill="#a7744a" stroke="${ink}" stroke-width="4" transform="rotate(18 44 100)"/><ellipse cx="156" cy="100" rx="17" ry="34" fill="#a7744a" stroke="${ink}" stroke-width="4" transform="rotate(-18 156 100)"/>`; break;
+    case 'duck': ears=`<path d="M96 46 q4 -22 14 -12 q-8 2 -6 14" fill="${fur}" stroke="${ink}" stroke-width="4"/>`; break;
+    case 'penguin': extra=`<ellipse cx="100" cy="116" rx="44" ry="40" fill="#fff"/>`; break;
+  }
+  // 눈
+  const ex = c.type==='frog' ? [70,130] : [80,120], ey = c.type==='frog' ? 56 : eyeY;
+  let eyes;
+  if(mood==='love'||mood==='happy') eyes = ex.map(x=>`<path d="M${x-8} ${ey+3} q8 -12 16 0" stroke="${ink}" stroke-width="5" fill="none" stroke-linecap="round"/>`).join('');
+  else if(mood==='angry') eyes = ex.map((x,i)=>`<circle cx="${x}" cy="${ey+2}" r="6" fill="${ink}"/><path d="M${x-10} ${ey-12+(i?6:0)} L${x+10} ${ey-12+(i?0:6)}" stroke="${ink}" stroke-width="4" stroke-linecap="round"/>`).join('');
+  else if(mood==='meh') eyes = ex.map(x=>`<path d="M${x-7} ${ey} h14" stroke="${ink}" stroke-width="5" stroke-linecap="round"/>`).join('');
+  else eyes = ex.map(x=>`<circle cx="${x}" cy="${ey}" r="7" fill="${ink}"/><circle cx="${x+2}" cy="${ey-3}" r="2.2" fill="#fff"/>`).join('');
+  // 입
+  let mouth;
+  if(c.type==='duck') mouth = `<ellipse cx="100" cy="130" rx="20" ry="9" fill="#ffa63c" stroke="${ink}" stroke-width="3"/>`;
+  else if(mood==='love') mouth = `<path d="M86 124 q14 20 28 0 z" fill="#d9475d" stroke="${ink}" stroke-width="4" stroke-linejoin="round"/>`;
+  else if(mood==='happy') mouth = `<path d="M88 126 q12 12 24 0" stroke="${ink}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+  else if(mood==='meh') mouth = `<path d="M90 130 h20" stroke="${ink}" stroke-width="4" stroke-linecap="round"/>`;
+  else if(mood==='angry') mouth = `<path d="M88 134 q12 -12 24 0" stroke="${ink}" stroke-width="4" fill="none" stroke-linecap="round"/>`;
+  else mouth = `<path d="M90 126 q5 6 10 0 q5 6 10 0" stroke="${ink}" stroke-width="3.5" fill="none" stroke-linecap="round"/>`;
+  const headFill = c.type==='penguin' ? '#3d4a5c' : fur;
+  const hearts = mood==='love' ? `<path d="M160 30 c-6 -10 -20 -2 -10 10 l10 10 l10 -10 c10 -12 -4 -20 -10 -10z" fill="#ff5c7a"/>` : mood==='angry' ? `<path d="M156 26 l8 8 m0 -8 l-8 8 M168 38 l8 8 m0 -8 l-8 8" stroke="#e2475f" stroke-width="4" stroke-linecap="round"/>` : '';
+  return `<svg viewBox="0 -8 200 238" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="100" cy="205" rx="70" ry="42" fill="${c.shirt}" stroke="${ink}" stroke-width="4"/>
+    <path d="M78 180 q22 14 44 0" stroke="${ink}" stroke-width="3" fill="none" opacity=".4"/>
+    ${ears}
+    <circle cx="100" cy="108" r="64" fill="${headFill}" stroke="${ink}" stroke-width="4"/>
+    ${extra}${eyes}
+    <ellipse cx="66" cy="130" rx="11" ry="7" fill="${pink}" opacity=".75"/><ellipse cx="134" cy="130" rx="11" ry="7" fill="${pink}" opacity=".75"/>
+    ${mouth}${hearts}
+  </svg>`;
+}
+
+/* ================= 재료 아이콘 ================= */
+function icon(kind, k){
+  const ink='#4a2c22';
+  if(kind==='cup') return `<svg viewBox="0 0 30 30"><path d="M${k==='L'?6:8} 6 h${k==='L'?18:14} l-2 21 h-${k==='L'?14:10} z" fill="#fff" stroke="${ink}" stroke-width="2"/><text x="15" y="21" font-size="9" text-anchor="middle" fill="${ink}">${k}</text></svg>`;
+  if(kind==='liq') return `<svg viewBox="0 0 30 30"><path d="M9 4 h12 v4 l3 4 v14 h-18 v-14 l3 -4z" fill="${LIQ[k].color}" stroke="${ink}" stroke-width="2"/></svg>`;
+  if(kind==='fruit') {
+    if(k==='straw') return `<svg viewBox="0 0 30 30"><path d="M15 27 C4 18 6 8 15 9 C24 8 26 18 15 27z" fill="#e8455c" stroke="${ink}" stroke-width="2"/><path d="M10 8 l5 -4 l5 4" stroke="#4caf50" stroke-width="3" fill="none"/></svg>`;
+    if(k==='grape') return `<svg viewBox="0 0 30 30">${[[10,10],[20,10],[15,16],[9,18],[21,18],[15,24]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="5" fill="#9ccf4a" stroke="${ink}" stroke-width="1.5"/>`).join('')}</svg>`;
+    return `<svg viewBox="0 0 30 30"><ellipse cx="15" cy="16" rx="11" ry="9" fill="#f7a823" stroke="${ink}" stroke-width="2" transform="rotate(-25 15 16)"/></svg>`;
+  }
+  if(kind==='top'){
+    if(k==='pearl') return `<svg viewBox="0 0 30 30">${[[9,12],[18,10],[13,19],[22,19],[8,22]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="4.5" fill="#3b2318"/>`).join('')}</svg>`;
+    if(k==='coco') return `<svg viewBox="0 0 30 30"><rect x="5" y="9" width="10" height="10" rx="2" fill="#f3f0e4" stroke="${ink}" stroke-width="1.5"/><rect x="15" y="14" width="10" height="10" rx="2" fill="#f3f0e4" stroke="${ink}" stroke-width="1.5"/></svg>`;
+    if(k==='pudding') return `<svg viewBox="0 0 30 30"><path d="M8 24 l3 -15 h8 l3 15z" fill="#f6c84c" stroke="${ink}" stroke-width="2"/><path d="M11 9 h8 l1 4 h-10z" fill="#7b3f14"/></svg>`;
+    if(k==='brown') return `<svg viewBox="0 0 30 30"><path d="M10 4 h10 v6 l3 3 v13 h-16 v-13 l3 -3z" fill="#5a2c14" stroke="${ink}" stroke-width="2"/></svg>`;
+    if(k==='foam') return `<svg viewBox="0 0 30 30"><path d="M5 20 q0 -8 6 -8 q2 -6 8 -4 q6 0 6 8 q2 6 -4 6 h-12 q-4 0 -4 -2z" fill="#fffaf0" stroke="${ink}" stroke-width="2"/></svg>`;
+  }
+  if(kind==='ice') return `<svg viewBox="0 0 30 30"><rect x="5" y="8" width="11" height="11" rx="2" fill="#dff4ff" stroke="${ink}" stroke-width="1.5"/><rect x="14" y="13" width="11" height="11" rx="2" fill="#dff4ff" stroke="${ink}" stroke-width="1.5"/></svg>`;
+  if(kind==='sugar') return `<svg viewBox="0 0 30 30"><rect x="9" y="12" width="12" height="15" rx="3" fill="#fff" stroke="${ink}" stroke-width="2"/><path d="M15 12 v-6 h7" stroke="${ink}" stroke-width="2.5" fill="none"/></svg>`;
+  return '';
+}
+
+/* ================= 컵 그리기 ================= */
+const Y0 = 50, Y1 = 248, LINE = .85;
+const xl = y => 36 + (y-Y0)/(Y1-Y0)*18;
+const xr = y => 164 - (y-Y0)/(Y1-Y0)*18;
+const levelY = f => Y1 - Math.min(f,1.02)*(Y1-Y0);
+function mixHex(list){ // [[hex, w], ...]
+  let r=0,g=0,b=0,t=0;
+  for(const [h,w] of list){ if(w<=0) continue; const n=parseInt(h.slice(1),16); r+=(n>>16)*w; g+=(n>>8&255)*w; b+=(n&255)*w; t+=w; }
+  if(!t) return '#ffffff';
+  return '#'+[r,g,b].map(v=>Math.round(v/t).toString(16).padStart(2,'0')).join('');
+}
+function drinkColor(d){
+  const list = Object.entries(d.liq).map(([k,v])=>[LIQ[k].color, v]);
+  const tot = list.reduce((a,[,w])=>a+w,0);
+  for(const f of d.fruits) list.push([FRUIT[f].color, tot*.25]);
+  return mixHex(list);
+}
+function newDrink(){ return {size:null, liq:{}, tops:[], fruits:[], ice:0, sugar:0, bits:[], sealed:false, pouring:null, spilled:false}; }
+function fillOf(d){ return Object.values(d.liq).reduce((a,b)=>a+b,0); }
+
+function scatter(kind, n, yA, yB){
+  const out = [];
+  for(let i=0;i<n;i++){ const y = yA + Math.random()*(yB-yA); const x = xl(y)+10 + Math.random()*(xr(y)-xl(y)-20); out.push({kind, x, y, r:Math.random()*40-20}); }
+  return out;
+}
+
+function drawCup(){
+  const d = C.drink, svg = $('cup');
+  if(!d.size){ svg.innerHTML = `<text x="100" y="150" text-anchor="middle" font-size="16" fill="#8b6b5d">먼저 컵을 골라요</text>`; return; }
+  const f = fillOf(d), ly = levelY(f), col = drinkColor(d);
+  const sc = d.size==='L' ? 1 : .86;
+  const cupPath = `M${xl(Y0)} ${Y0} L${xl(Y1)} ${Y1} Q100 ${Y1+8} ${xr(Y1)} ${Y1} L${xr(Y0)} ${Y0} Z`;
+  let inner = '';
+  if(f>0){
+    inner += `<rect x="0" y="${ly}" width="200" height="${Y1-ly+10}" fill="${col}"/>`;
+    inner += `<rect x="0" y="${ly}" width="200" height="5" fill="#fff" opacity=".25"/>`;
+  }
+  if(d.tops.includes('brown')){
+    inner += [0,1,2,3,4].map(i=>`<path d="M${44+i*28} ${Y0+30} q${i%2?14:-14} 40 0 80 q${i%2?-14:14} 40 0 90" stroke="#5a2c14" stroke-width="9" fill="none" opacity=".75" stroke-linecap="round"/>`).join('');
+  }
+  for(const b of d.bits){
+    if(b.kind==='pearl') inner += `<circle cx="${b.x}" cy="${b.y}" r="7" fill="#3b2318"/><circle cx="${b.x-2}" cy="${b.y-2}" r="2" fill="#fff" opacity=".35"/>`;
+    else if(b.kind==='coco') inner += `<rect x="${b.x-7}" y="${b.y-7}" width="14" height="14" rx="3" fill="#fbfaf2" opacity=".85" stroke="#d8d2bd" transform="rotate(${b.r} ${b.x} ${b.y})"/>`;
+    else if(b.kind==='pudding') inner += `<path d="M${b.x-32} ${Y1} q0 -34 32 -34 q32 0 32 34z" fill="#f6c84c"/><path d="M${b.x-26} ${Y1-26} q26 -14 52 0" stroke="#b5651d" stroke-width="6" fill="none"/>`;
+    else if(b.kind==='mango') inner += `<rect x="${b.x-8}" y="${b.y-8}" width="16" height="16" rx="4" fill="#f7a823" stroke="#d98a0e" transform="rotate(${b.r} ${b.x} ${b.y})"/>`;
+    else if(b.kind==='straw') inner += `<path d="M${b.x} ${b.y+9} c-12 -8 -8 -18 0 -16 c8 -2 12 8 0 16z" fill="#e8455c"/><circle cx="${b.x-2}" cy="${b.y-1}" r="1" fill="#ffe"/><circle cx="${b.x+3}" cy="${b.y+2}" r="1" fill="#ffe"/>`;
+    else if(b.kind==='grape') inner += `<circle cx="${b.x}" cy="${b.y}" r="8" fill="#9ccf4a" stroke="#6fa02a" stroke-width="1.5"/><circle cx="${b.x-3}" cy="${b.y-3}" r="2" fill="#fff" opacity=".6"/>`;
+  }
+  // 얼음: 액체 위에 동동
+  for(let i=0;i<d.ice;i++){
+    for(let j=0;j<3;j++){
+      const base = f>0.05 ? Math.max(ly-6, Y0+6) + j%2*12 + i*7 : Y1-20-i*18-(j%2)*6;
+      const x = 58 + j*34 + (i%2)*14;
+      inner += `<rect x="${x}" y="${base}" width="24" height="22" rx="5" fill="#eaf8ff" opacity=".8" stroke="#a9d8ef" stroke-width="2" transform="rotate(${(i*3+j)*13%30-15} ${x+12} ${base+11})"/>`;
+    }
+  }
+  if(d.tops.includes('foam')){
+    const fy = f>0 ? ly : Y1-20;
+    inner += `<path d="M0 ${fy+4} q25 -26 50 -12 q25 -18 50 -4 q25 -18 50 -2 q25 -12 50 4 V${fy+22} H0z" fill="#fffaf0"/><rect x="0" y="${fy+16}" width="200" height="10" fill="#fff4dc"/>`;
+  }
+  // 붓는 줄기
+  let stream = '';
+  if(d.pouring){ stream = `<rect x="95" y="0" width="10" height="${ly}" rx="5" fill="${LIQ[d.pouring].color}" stroke="#4a2c22" stroke-opacity=".2"/>`; }
+  const spill = d.spilled ? `<path d="M${xr(Y0)} ${Y0} q8 30 2 60 q-2 10 -6 0 q-2 -30 -2 -50" fill="${col}" opacity=".8"/><path d="M${xl(Y0)} ${Y0} q-8 40 -2 70 q2 8 6 0 q0 -40 0 -60" fill="${col}" opacity=".8"/>` : '';
+  const ly85 = levelY(LINE);
+  const lid = d.sealed ? `<rect x="${xl(Y0)-6}" y="${Y0-10}" width="${xr(Y0)-xl(Y0)+12}" height="12" rx="6" fill="#ffd6de" stroke="#4a2c22" stroke-width="3"/>
+     <text x="100" y="${Y0-1}" text-anchor="middle" font-size="9" fill="#c43c55">몽글 티하우스</text>
+     <rect x="106" y="-14" width="14" height="${Y0+60}" rx="5" fill="#ff8fa3" stroke="#4a2c22" stroke-width="3" transform="rotate(12 113 ${Y0})"/>` : '';
+  svg.innerHTML = `<defs><clipPath id="cc"><path d="${cupPath}"/></clipPath></defs>
+    ${stream}
+    <g transform="translate(${100-100*sc} ${270-270*sc}) scale(${sc})">
+      <path d="${cupPath}" fill="rgba(255,255,255,.55)"/>
+      <g clip-path="url(#cc)">${inner}</g>
+      <line x1="${xl(ly85)-2}" x2="${xl(ly85)+16}" y1="${ly85}" y2="${ly85}" stroke="#e2475f" stroke-width="3" stroke-dasharray="4 3"/>
+      <line x1="${xr(ly85)-16}" x2="${xr(ly85)+2}" y1="${ly85}" y2="${ly85}" stroke="#e2475f" stroke-width="3" stroke-dasharray="4 3"/>
+      <path d="${cupPath}" fill="none" stroke="#4a2c22" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M${xl(Y0)+10} ${Y0+16} L${xl(Y1)+6} ${Y1-20}" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".6"/>
+      ${spill}${lid}
+    </g>`;
+  readout();
+}
+function readout(){
+  const d = C.drink, f = fillOf(d);
+  const tot = f || 1;
+  const milk = d.liq.milk ? Math.round(d.liq.milk/tot*100) : 0;
+  $('readout').innerHTML = `컵 <b>${d.size? (d.size==='L'?'라지':'레귤러'):'-'}</b><br>당도 <b>${SUGAR[Math.min(d.sugar,4)]}%</b><br>${ICE[Math.min(d.ice,3)]}${d.ice>3?' +':''}` +
+    (Object.keys(d.liq).length>1 && d.liq.milk ? `<br>우유 <b>${milk}%</b>` : '');
+}
+
+/* ================= 제조대 패널 ================= */
+const TABS = [['cup','컵'],['top','토핑·과일'],['ice','얼음·당도'],['liq','차·우유']];
+let tab = 'cup';
+function needed(){ // 해금된 메뉴가 쓰는 재료만 보여요
+  const n = {liq:new Set(), top:new Set(), fruit:new Set()};
+  for(const id of S.unlocked){ const m = menuOf(id); (m.liq||[]).forEach(x=>n.liq.add(x)); (m.top||[]).forEach(x=>n.top.add(x)); (m.fruit||[]).forEach(x=>n.fruit.add(x)); }
+  return n;
+}
+function buildPanel(){
+  const n = needed();
+  const btn = (act, k, label, ic) => `<button class="ing" data-act="${act}" data-k="${k}">${ic}${label}</button>`;
+  const secs = {
+    cup: ['컵 고르기', btn('cup','M','레귤러',icon('cup','M')) + btn('cup','L','라지',icon('cup','L'))],
+    top: ['토핑·과일 (한 번씩 톡)', [...n.top].map(k=>btn('top',k,TOP[k].name,icon('top',k))).join('') + [...n.fruit].map(k=>btn('fruit',k,FRUIT[k].name,icon('fruit',k))).join('')],
+    ice: ['얼음·당도', btn('ice','1','얼음 한 스쿱',icon('ice')) + btn('sugar','1','시럽 펌프',icon('sugar'))],
+    liq: ['차·우유 (꾹 누르는 동안 부어요)', [...n.liq].map(k=>btn('pour',k,LIQ[k].name,icon('liq',k))).join('')],
+  };
+  $('tabs').innerHTML = TABS.map(([k,l])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${l}</button>`).join('');
+  $('panel').innerHTML = TABS.map(([k])=>`<div class="sec ${k===tab?'on':''}" data-sec="${k}"><h4>${secs[k][0]}</h4><div class="row">${secs[k][1]}</div></div>`).join('');
+  markSel();
+}
+function setTab(k){ tab=k; document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===k)); document.querySelectorAll('.sec').forEach(s=>s.classList.toggle('on',s.dataset.sec===k)); }
+function markSel(){
+  const d = C && C.drink; if(!d) return;
+  document.querySelectorAll('.ing').forEach(b=>{
+    const a=b.dataset.act, k=b.dataset.k;
+    b.classList.toggle('sel', (a==='cup'&&d.size===k)||(a==='top'&&d.tops.includes(k))||(a==='fruit'&&d.fruits.includes(k)));
+    b.disabled = d.sealed || (a!=='cup' && !d.size);
+  });
+}
+function act(a, k){
+  const d = C.drink; if(d.sealed) return;
+  if(a==='cup'){ d.size=k; sfx.plop(); if(innerWidth<=760) setTab('top'); }
+  else if(a==='top'){ d.tops.push(k); sfx.pop();
+    if(k==='pearl') d.bits.push(...scatter('pearl',16,Y1-34,Y1-6));
+    if(k==='coco') d.bits.push(...scatter('coco',9,Y1-60,Y1-10));
+    if(k==='pudding') d.bits.push({kind:'pudding',x:100,y:Y1});
+  }
+  else if(a==='fruit'){ d.fruits.push(k); sfx.pop(); d.bits.push(...scatter(k,9,Y0+60,Y1-14)); }
+  else if(a==='ice'){ d.ice++; sfx.ice(); }
+  else if(a==='sugar'){ d.sugar++; sfx.plop(); }
+  drawCup(); markSel();
+}
+
+// 꾹 눌러 붓기
+let pourId = null, lastT = 0;
+function pourLoop(t){
+  const d = C && C.drink; if(!d || !d.pouring){ pourId=null; return; }
+  const dt = Math.min(.05,(t-lastT)/1000); lastT = t;
+  d.liq[d.pouring] = (d.liq[d.pouring]||0) + dt*.36;
+  if(fillOf(d) > 1.0) d.spilled = true;
+  drawCup();
+  pourId = requestAnimationFrame(pourLoop);
+}
+function pourDown(k){ const d=C.drink; if(d.sealed||!d.size) return; d.pouring=k; pourStart(); lastT=performance.now(); if(!pourId) pourId=requestAnimationFrame(pourLoop); }
+function pourUp(){ if(C && C.drink && C.drink.pouring){ C.drink.pouring=null; pourStop(); drawCup(); } }
+
+/* ================= 주문 ================= */
+function makeCust(){
+  return {type:pick(ANIMALS), fur:pick(FUR), shirt:pick(SHIRT)};
+}
+function makeOrder(){
+  const m = menuOf(pick(S.unlocked));
+  const o = {menu:m.id, size: Math.random()<.6?'M':'L', sugar: wpick([0,1,2,3,4],[1,2,3,2,1]), ice: wpick([0,1,2,3],[1,2,3,1])};
+  const vague = S.day>=2 ? Math.min(.15*S.day,.6) : 0;
+  const sz = o.size==='L' ? (Math.random()<vague?'큰 걸로':'라지로') : (Math.random()<vague?'작은 걸로':'레귤러로');
+  const sg = Math.random()<vague ? SUGAR_SAY[o.sugar]+(SUGAR_SAY[o.sugar].endsWith('!')?'':'.') : `당도 ${SUGAR[o.sugar]}%에`;
+  const ic = Math.random()<vague ? ICE_SAY[o.ice] : ICE_PLAIN[o.ice];
+  const hi = pick(['안녕하세요!','저기요~','음… 정했다!','오늘도 왔어요!','반가워요!']);
+  o.text = `${m.name} ${sz} 주세요. ${sg} ${ic}`;
+  o.hi = hi;
+  return o;
+}
+
+/* ================= 채점 ================= */
+function judge(o, d){
+  const m = menuOf(o.menu), why = [];
+  let s = 0;
+  // 재료 40점
+  let comp = 40;
+  const wantL = new Set(m.liq), gotL = new Set(Object.keys(d.liq).filter(k=>d.liq[k]>.02));
+  for(const k of wantL) if(!gotL.has(k)){ comp-=14; why.push(`${LIQ[k].name}가 빠졌어요`); }
+  for(const k of gotL) if(!wantL.has(k)){ comp-=10; why.push(`${LIQ[k].name}는 안 들어가요`); }
+  const wantT = [...(m.top||[]), ...(m.fruit||[])], gotT = [...d.tops, ...d.fruits];
+  const nameOf = k => (TOP[k]||FRUIT[k]).name;
+  for(const k of new Set([...wantT, ...gotT])){
+    const w = wantT.includes(k)?1:0, g = gotT.filter(x=>x===k).length;
+    if(w && !g){ comp-=14; why.push(`${nameOf(k)}이(가) 없어요`); }
+    else if(!w && g){ comp-=10; why.push(`${nameOf(k)}은(는) 안 시켰어요`); }
+    else if(g>1){ comp-=4; why.push(`${nameOf(k)}이(가) 너무 많아요`); }
+  }
+  s += Math.max(0, comp);
+  // 우유 비율 10점
+  const f = fillOf(d);
+  if(wantL.has('milk') && wantL.size>1 && gotL.has('milk') && f>0){
+    const r = d.liq.milk/f;
+    if(r>=.2 && r<=.5) s+=10; else if(r>=.1 && r<=.65){ s+=5; why.push(r<.2?'우유가 좀 적어요':'우유 맛만 나요'); } else why.push(r<.2?'우유가 거의 없어요':'차 맛이 안 나요');
+  } else if(gotL.size) s+=10;
+  // 양 15점
+  if(d.spilled){ why.push('넘쳤어요! 컵이 끈적해요'); }
+  else { const e = Math.abs(f-LINE); if(e<=.07) s+=15; else if(e<=.15){ s+=8; why.push(f<LINE?'양이 조금 적어요':'양이 조금 많아요'); } else why.push(f<LINE?'반밖에 안 찼어요':'너무 가득해요'); }
+  // 당도 15점
+  const sg = Math.min(d.sugar,4), ds = Math.abs(sg-o.sugar);
+  if(!ds) s+=15; else if(ds===1){ s+=7; why.push(sg>o.sugar?'조금 달아요':'조금 덜 달아요'); } else why.push(sg>o.sugar?'너무 달아요!':'하나도 안 달아요');
+  if(d.sugar>4) why.push('시럽을 너무 많이 눌렀어요');
+  // 얼음 10점
+  const di = Math.abs(d.ice-o.ice);
+  if(!di) s+=10; else if(di===1){ s+=5; why.push(d.ice>o.ice?'얼음이 좀 많아요':'얼음이 좀 적어요'); } else why.push(d.ice>o.ice?'얼음이 너무 많아요':'미지근해요');
+  // 사이즈 10점
+  if(d.size===o.size) s+=10; else why.push(o.size==='L'?'큰 컵이었는데…':'작은 컵이었는데…');
+  return {score:Math.max(0,Math.min(100,Math.round(s))), why};
+}
+
+/* ================= 흐름 ================= */
+function hud(){
+  $('hDay').textContent = `${S.day}일차`;
+  $('hMoney').textContent = won(S.money);
+  $('hLeft').textContent = D ? `손님 ${D.served}/${D.total}` : '';
+  $('board').innerHTML = `<h3>오늘의 메뉴</h3>` + S.unlocked.map(id=>{ const m=menuOf(id); return `<div><span>${m.name}</span><span>${won(m.price)}</span></div>`; }).join('') + `<div style="color:#c9a993"><span>라지 사이즈</span><span>+500</span></div>`;
+  for(const u of UPGRADES) $(u.id).classList.toggle('hidden', !has(u.id));
+}
+function show(scene){ $('counter').classList.toggle('hidden', scene!=='counter'); $('bar').classList.toggle('hidden', scene!=='bar'); }
+
+function startDay(){
+  D = {total: Math.min(4+S.day,10) + (has('neon')?2:0), served:0, income:0, tips:0, stars:0, perfect:0};
+  hud(); show('counter'); nextCustomer();
+}
+function nextCustomer(){
+  $('result').classList.add('hidden');
+  if(D.served >= D.total){ endDay(); return; }
+  const cust = makeCust(), order = makeOrder();
+  const pat = Math.max(40, 75 - S.day*3) * (has('plant')?1.2:1);
+  C = {cust, order, drink:newDrink(), patience:pat, t0:0};
+  const el = $('cust'); el.innerHTML = custSVG(cust); el.classList.add('out');
+  $('bubble').classList.add('hidden'); $('bTake').classList.add('hidden');
+  setTimeout(()=>{ el.classList.remove('out'); sfx.bell(); }, 250);
+  setTimeout(()=>{
+    $('bubble').innerHTML = `<small>${ANIMAL_NAME[cust.type]} 손님</small>${order.hi} ${order.text}`;
+    $('bubble').classList.remove('hidden'); $('bTake').classList.remove('hidden');
+    $('bTake').textContent = '주문 받기';
+  }, 850);
+}
+let patTimer = null;
+function goBar(){
+  C.t0 = performance.now();
+  $('ticket').innerHTML = `<div class="face">${custSVG(C.cust)}</div><div class="txt">${C.order.text}<div class="bar"><i id="pat" style="width:100%"></i></div></div>`;
+  tab = 'cup'; buildPanel(); drawCup(); show('bar');
+  clearInterval(patTimer);
+  patTimer = setInterval(()=>{
+    const left = 1 - (performance.now()-C.t0)/1000/C.patience;
+    const p = $('pat'); if(!p) return;
+    p.style.width = Math.max(0,left*100)+'%';
+    p.style.background = left>.5 ? 'var(--mint)' : left>.2 ? 'var(--gold)' : 'var(--berry)';
+    if(left<=0) $('ticket').querySelector('.face').innerHTML = custSVG(C.cust,'angry');
+  }, 250);
+}
+function serve(){
+  const d = C.drink;
+  if(!d.size){ toast('먼저 컵을 골라 주세요'); return; }
+  if(d.sealed) return;
+  pourUp(); d.sealed = true; sfx.seal(); drawCup(); markSel();
+  $('cup').classList.add('shake');
+  setTimeout(()=>{ $('cup').classList.remove('shake'); finish(); }, 700);
+}
+function finish(){
+  clearInterval(patTimer);
+  const {score, why} = judge(C.order, C.drink);
+  const m = menuOf(C.order.menu);
+  const price = m.price + (C.order.size==='L'?500:0);
+  const left = 1 - (performance.now()-C.t0)/1000/C.patience;
+  const stars = score>=90?3:score>=70?2:score>=50?1:0;
+  let pay = stars ? price : score>=25 ? Math.round(price/2/100)*100 : 0;
+  let tip = 0;
+  if(stars>=2 && left>0){
+    tip = price*(score-60)/100*(left>.5?1.5:1);
+    tip *= 1 + (has('jar')?.3:0) + (has('lamp')?.2:0);
+    tip = Math.round(tip/100)*100;
+  }
+  if(left<=0) why.unshift('너무 오래 기다렸어요');
+  const mood = left<=0 && stars<3 ? 'meh' : ['angry','meh','happy','love'][stars];
+  S.money += pay+tip; S.total += pay+tip;
+  D.served++; D.income += pay; D.tips += tip; D.stars += stars; if(score>=90) D.perfect++;
+  save(); hud();
+  show('counter');
+  $('cust').innerHTML = custSVG(C.cust, mood);
+  $('bubble').innerHTML = `<small>${ANIMAL_NAME[C.cust.type]} 손님</small>${pick(SAY[stars])}`;
+  $('bubble').classList.remove('hidden');
+  $('result').innerHTML = `<div class="stars">${'★'.repeat(stars)}<i>${'★'.repeat(3-stars)}</i></div>
+    <div>${score}점</div><div class="money">+${won(pay)}원</div>${tip?`<div class="tip">팁 +${won(tip)}원</div>`:''}
+    ${why.length?`<div class="why">${why.slice(0,3).join('<br>')}</div>`:'<div class="why">완벽해요!</div>'}`;
+  $('result').classList.remove('hidden');
+  stars ? sfx.coin() : sfx.bad();
+  floatText(`+${won(pay+tip)}`);
+  $('bTake').textContent = D.served>=D.total ? '오늘 마감하기' : '다음 손님';
+  $('bTake').classList.remove('hidden');
+}
+function floatText(t){
+  const e = document.createElement('div'); e.className='float'; e.textContent=t;
+  e.style.left='50%'; e.style.top='40%'; $('counter').appendChild(e); setTimeout(()=>e.remove(),1200);
+}
+function toast(t){
+  const e = document.createElement('div'); e.className='float'; e.textContent=t; e.style.color='var(--berry)';
+  e.style.left='20px'; e.style.top='30%'; $('bar').appendChild(e); setTimeout(()=>e.remove(),1200);
+}
+function leave(){
+  $('cust').classList.add('out'); $('bubble').classList.add('hidden'); $('result').classList.add('hidden'); $('bTake').classList.add('hidden');
+  setTimeout(nextCustomer, 500);
+}
+
+/* ================= 모달 ================= */
+function modal(html){ $('card').innerHTML = html; $('modal').classList.remove('hidden'); }
+function closeModal(){ $('modal').classList.add('hidden'); }
+function titleScreen(){
+  const saved = load();
+  modal(`<h2>몽글 <em>티하우스</em></h2>
+    <div style="width:150px;margin:6px auto">${custSVG({type:'bunny',fur:'#fff4ea',shirt:'#ffb3c6'},'happy')}</div>
+    <p>오늘부터 버블티 카페 알바생!<br>손님 주문을 듣고 딱 맞는 음료를 만들어 주세요.</p>
+    <p class="sub">컵 고르기 → 토핑·과일 톡 → 얼음·시럽 누르기 → 차·우유는 꾹 눌러서 빨간 선까지 → 뚜껑 닫고 내기</p>
+    <div class="btns">${saved?`<button class="big" data-m="continue">이어하기 (${saved.day}일차)</button>`:''}
+    <button class="big ${saved?'cream':''}" data-m="new">${saved?'처음부터':'가게 열기'}</button></div>`);
+}
+function endDay(){
+  const avg = D.total ? (D.stars/D.total).toFixed(1) : 0;
+  S.best = Math.max(S.best, D.income+D.tips);
+  S.day++; save();
+  modal(`<h2>${S.day-1}일차 <em>마감</em></h2>
+    <div class="sum"><div>매출<b>${won(D.income)}</b></div><div>팁<b>${won(D.tips)}</b></div><div>평균 별<b>${avg}</b></div></div>
+    <p class="sub">완벽한 음료 ${D.perfect}잔 · 지갑 ${won(S.money)}원</p>
+    ${shopHTML()}
+    <div class="btns"><button class="big" data-m="next">${S.day}일차 열기</button></div>`);
+}
+function shopHTML(){
+  const locked = MENU.filter(m=>!S.unlocked.includes(m.id));
+  const row = (id, nm, desc, cost, own) => `<div class="item ${own?'own':''}"><div class="nm">${nm}<small>${desc}</small></div>
+    <button data-buy="${id}" ${own||S.money<cost?'disabled':''}>${own?'보유 중':won(cost)+'원'}</button></div>`;
+  return `<div class="shop">
+    <h3>새 메뉴 배우기</h3>
+    ${locked.length? locked.map(m=>row('m:'+m.id, m.name, [...m.liq.map(k=>LIQ[k].name), ...(m.top||[]).map(k=>TOP[k].name), ...(m.fruit||[]).map(k=>FRUIT[k].name)].join(' + '), m.cost, false)).join('') : '<p class="sub">모든 메뉴를 배웠어요!</p>'}
+    <h3>가게 꾸미기</h3>
+    ${UPGRADES.map(u=>row('u:'+u.id, u.name, u.desc, u.cost, has(u.id))).join('')}
+  </div>`;
+}
+function buy(key){
+  const [t,id] = key.split(':');
+  if(t==='m'){ const m=menuOf(id); if(S.money<m.cost) return; S.money-=m.cost; S.unlocked.push(id); }
+  else { const u=UPGRADES.find(x=>x.id===id); if(S.money<u.cost||has(id)) return; S.money-=u.cost; S.up.push(id); }
+  sfx.coin(); save(); hud();
+  const btn = $('card').querySelector('.shop'); if(btn) btn.outerHTML = shopHTML();
+  $('card').querySelector('.sub') && ($('card').querySelector('.sub').textContent = $('card').querySelector('.sub').textContent.replace(/지갑 [\d,]+원/, `지갑 ${won(S.money)}원`));
+}
+function recipes(){
+  modal(`<h2>레시피 <em>노트</em></h2><div class="recipe">` + S.unlocked.map(id=>{ const m=menuOf(id);
+    const parts = [...m.liq.map(k=>LIQ[k].name+(m.liq.length>1&&k==='milk'?' (⅓쯤)':'')), ...(m.top||[]).map(k=>TOP[k].name), ...(m.fruit||[]).map(k=>FRUIT[k].name)];
+    return `<div><b>${m.name}</b> · ${won(m.price)}원<br>${parts.map(p=>`<span class="chip">${p}</span>`).join('')}</div>`; }).join('') +
+    `</div><div class="legend">당도: 시럽 펌프 0번=0%, 1번=30%, 2번=50%, 3번=70%, 4번=100%<br>
+    "하나도 넣지 말아요"=0% · "조금만"=30% · "적당히"=50% · "꽤 달달"=70% · "아주아주"=100%<br>
+    얼음: 없이=0스쿱 · 적게=1 · 보통=2 · 많이=3<br>
+    차·우유는 꾹 눌러서 빨간 점선까지! 밀크티는 차 ⅔, 우유 ⅓쯤.</div>
+    <div class="btns"><button class="big" data-m="close">닫기</button></div>`);
+}
+
+/* ================= 이벤트 ================= */
+$('bTake').addEventListener('click', ()=>{ audio(); if(C && C.drink.sealed) leave(); else goBar(); });
+$('bServe').addEventListener('click', serve);
+$('bTrash').addEventListener('click', ()=>{ if(C.drink.sealed) return; pourUp(); const s=C.drink.size; C.drink = newDrink(); C.drink.size = s; sfx.bad(); drawCup(); markSel(); });
+$('bRecipe').addEventListener('click', ()=>{ if($('modal').classList.contains('hidden')) recipes(); });
+$('bSound').addEventListener('click', ()=>{ sound=!sound; $('bSound').classList.toggle('off',!sound); if(!sound) pourStop(); });
+$('tabs').addEventListener('click', e=>{ const b=e.target.closest('button'); if(b) setTab(b.dataset.tab); });
+$('panel').addEventListener('click', e=>{ const b=e.target.closest('.ing'); if(!b||b.disabled||b.dataset.act==='pour') return; act(b.dataset.act, b.dataset.k); });
+$('panel').addEventListener('pointerdown', e=>{ const b=e.target.closest('.ing'); if(!b||b.disabled||b.dataset.act!=='pour') return; e.preventDefault(); audio(); b.classList.add('on'); try{ b.setPointerCapture(e.pointerId); }catch(_){} pourDown(b.dataset.k); });
+const stopPour = ()=>{ document.querySelectorAll('.ing.on').forEach(b=>b.classList.remove('on')); pourUp(); };
+['pointerup','pointercancel','blur'].forEach(ev=>addEventListener(ev, stopPour));
+$('panel').addEventListener('contextmenu', e=>e.preventDefault());
+// 키보드로도 부을 수 있게 (스페이스/엔터 꾹)
+$('panel').addEventListener('keydown', e=>{ const b=e.target.closest('.ing'); if(b && b.dataset.act==='pour' && (e.key===' '||e.key==='Enter')){ e.preventDefault(); if(!C.drink.pouring) pourDown(b.dataset.k); } });
+$('panel').addEventListener('keyup', e=>{ if(e.key===' '||e.key==='Enter') stopPour(); });
+$('card').addEventListener('click', e=>{
+  const b = e.target.closest('button'); if(!b) return; audio();
+  if(b.dataset.buy){ buy(b.dataset.buy); return; }
+  const m = b.dataset.m;
+  if(m==='new'){ S = fresh(); save(); closeModal(); startDay(); }
+  else if(m==='continue'){ S = load()||fresh(); closeModal(); startDay(); }
+  else if(m==='next'){ closeModal(); startDay(); }
+  else if(m==='close'){ closeModal(); }
+});
+
+function boot(){ hud(); titleScreen(); }
+window.claude?.hot?.snapshot?.(()=>({}));
+boot();
+}
+</script>
+</body>
+</html>
