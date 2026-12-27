@@ -64,6 +64,9 @@ header button.off{opacity:.5;text-decoration:line-through}
 .st.dirty::after{content:"헹궈요";position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:#8b6b5d;color:#fff;border-radius:8px;padding:0 6px;font-size:13px;white-space:nowrap}
 .bin{border-radius:10px 10px 18px 18px;font-size:18px}
 .bin .blob{width:56px;height:30px;border-radius:40% 50% 45% 55%;margin-top:4px;pointer-events:none}
+.st .slot{width:46px;height:46px;pointer-events:none}
+.st .slot.sm{width:30px;height:30px}
+.st .slot svg{width:100%;height:100%;max-width:none}
 .zoneLabel{position:absolute;font-size:16px;color:#8b6b5d;pointer-events:none}
 
 .who{position:absolute;left:0;top:0;width:84px;height:84px;margin:-70px 0 0 -42px;pointer-events:none;will-change:transform}
@@ -164,36 +167,38 @@ header button.off{opacity:.5;text-decoration:line-through}
 <script>
 {
 /* ================= 재료와 메뉴 =================
-   레시피가 정해지면 여기(EXT, MENU)만 고치면 돼요. */
+   레시피를 바꾸려면 MENU만 고치면 돼요. */
 const EXT = {   // 액기스 생성 머신 버튼 6개 = 음료별 액기스
   strawpudding:{name:'딸기 푸딩 밀크티', color:'#f48fb1'},
   strawmango:  {name:'딸기 망고 사고',   color:'#ff9e80'},
   peach:       {name:'피치 우롱 라떼',   color:'#ffb38a'},
   brown:       {name:'수제 흑당 버블티', color:'#6b3a1e'},
-  jasmine:     {name:'자스민 밀크티',    color:'#d6c25a'},
+  jasmine:     {name:'자스민 밀크티',    color:'#e9dcb0'},
   osman:       {name:'계화우롱 라떼',    color:'#c98a2e'},
 };
-const LIQ = {   // 냉장고, 스팀기
-  milk:{name:'우유', color:'#fbf6ec'}, mango:{name:'망고주스', color:'#ffbe3b'},
-  steam:{name:'스팀 우유', color:'#fff3df'}, water:{name:'뜨거운 물', color:'#d7ecf5'},
-};
-const TOP = {   // 토핑존
+const LIQ = { mango:{name:'망고주스', color:'#ffbe3b'}, water:{name:'물', color:'#d7ecf5'} };
+const TOP = {
   bpearl:{name:'흑당펄', color:'#3b2318'}, sago:{name:'사고', color:'#f2efe6'}, pudding:{name:'우유푸딩', color:'#fff6dc'},
   jelly:{name:'젤리', color:'#e5f4f0'}, mango:{name:'망고', color:'#f7b623'}, straw:{name:'딸기', color:'#d81b60'},
   grapefruit:{name:'자몽', color:'#ff6f7d'}, osman:{name:'계화', color:'#f39c12'},
 };
 const CHEWY = ['bpearl','sago','pudding','jelly'];   // 들어가면 두꺼운 빨대
-// 임시 레시피 (현서가 진짜 레시피 주면 바꿀 곳). latte: 3구 빨대, blend: 블렌더 메뉴(아이스만)
+// 현서 레시피 (2026-12-28). tops: 스푼 수. blend: 블렌더 메뉴. latte: 3구 빨대. hidden: 아직 주문 안 들어옴
 const MENU = [
-  {id:'jasmine',  name:'자스민 밀크티',    price:3800, ext:['jasmine'], liq:['milk'], top:[],                   temp:['ice','hot']},
-  {id:'brown',    name:'수제 흑당 버블티', price:4500, ext:['brown'],   liq:['milk'], top:['bpearl'],           temp:['ice','hot']},
-  {id:'peach',    name:'피치 우롱 라떼',   price:4300, ext:['peach'],   liq:['milk'], top:[],                   temp:['ice','hot'], latte:1},
-  {id:'pomelo',   name:'망고 포멜로 사고', price:5000, ext:[],          liq:['mango'],top:['mango','grapefruit','sago'], temp:['ice'], blend:1},
-  {id:'strawpud', name:'딸기 푸딩 밀크티', price:4800, ext:['strawpudding'], liq:['milk'], top:['straw','pudding'], temp:['ice','hot'], cost:3000},
-  {id:'osman',    name:'계화우롱 라떼',    price:4300, ext:['osman'],   liq:['milk'], top:['osman'],            temp:['ice','hot'], latte:1, cost:3500},
-  {id:'strawmango',name:'딸기 망고 사고',  price:5000, ext:['strawmango'], liq:['milk'], top:['straw','mango','sago'], temp:['ice'], blend:1, cost:5000},
+  {id:'jasmine', name:'자스민 밀크티',    price:3800, ext:'jasmine', liq:[], tops:{}, temp:['ice','hot'],
+    steps:{ice:'액기스 → 쉐이커에 얼음과 함께 흔들기 → 컵에 붓기 → 컵에 얼음', hot:'액기스 → 스팀기 → 컵에 붓기'}},
+  {id:'brown',   name:'수제 흑당 버블티', price:4500, ext:'brown',   liq:[], tops:{bpearl:2}, temp:['ice','hot'],
+    steps:{ice:'액기스 뽑는 동안 컵에 흑당펄 2스쿱 → 쉐이커에 얼음과 함께 흔들기 → 컵에 붓기 → 컵에 얼음', hot:'액기스 뽑는 동안 컵에 흑당펄 2스쿱 → 액기스 스팀 → 컵에 붓기'}},
+  {id:'peach',   name:'피치 우롱 라떼',   price:4300, ext:'peach',   liq:[], tops:{}, temp:['ice','hot'], latte:1,
+    steps:{ice:'액기스 → 쉐이커에 얼음과 함께 흔들기 → 컵에 붓기 → 컵에 얼음', hot:'액기스 → 스팀기 → 컵에 붓기'}},
+  {id:'pomelo',  name:'망고 포멜로 사고', price:5000, ext:null, liq:['mango','water'], tops:{sago:2,grapefruit:1,mango:2}, temp:['ice'], blend:1,
+    steps:{ice:'블렌더 통에 망고주스(냉장고) + 물(싱크대 정수) + 시럽 + 얼음 → 블렌더 돌리기. 그동안 컵에 사고 2, 자몽 1, 망고 2 → 스무디 붓기'}},
+  {id:'strawpud',name:'딸기 푸딩 밀크티', price:4800, ext:'strawpudding', liq:[], tops:{pudding:1,straw:2}, temp:['ice'], cost:3000,
+    steps:{ice:'액기스 뽑는 동안 컵에 우유푸딩 → 쉐이커에 액기스 + 딸기 2스푼 + 얼음 넣고 흔들기 → 컵에 붓기 → 컵에 얼음'}},
+  {id:'strawmango', name:'딸기 망고 사고', hidden:1},   // 레시피 받으면 추가
+  {id:'osman',      name:'계화우롱 라떼', hidden:1},    // 레시피 받으면 추가
 ];
-const EXTRA = ['bpearl','sago','pudding','jelly'];   // 추가 토핑 (+500원)
+const EXTRA = ['bpearl','sago','pudding','jelly'];   // 추가 토핑 (+500원, 1스쿱)
 const UPGRADES = [
   {id:'shoes', name:'폭신 운동화',   desc:'걷는 속도가 30% 빨라져요', cost:3000},
   {id:'jar',   name:'팁 유리병',     desc:'팁이 30% 늘어요', cost:3000},
@@ -201,8 +206,9 @@ const UPGRADES = [
   {id:'neon',  name:'OPEN 네온 간판', desc:'하루 손님이 2명 늘어요', cost:6000},
 ];
 const SUGAR = [0,30,50,70,100];
+const T_BREW = 4, T_BLEND = 3;
 
-/* ================= 매장 배치 (현서 스케치 그대로) ================= */
+/* ================= 매장 배치 (현서 스케치) ================= */
 const ST = [
   {id:'t_bpearl', x:8,  y:8,   w:100,h:64, top:'bpearl'},
   {id:'t_sago',   x:114,y:8,   w:100,h:64, top:'sago'},
@@ -218,7 +224,7 @@ const ST = [
   {id:'blend2',  x:434,y:8,  w:96, h:108, label:'블렌더'},
   {id:'syrup',   x:540,y:8,  w:76, h:108, label:'시럽 머신'},
   {id:'shaker',  x:332,y:122,w:70, h:46,  label:'쉐이커'},
-  {id:'sink',    x:332,y:172,w:124,h:62,  label:'싱크대'},
+  {id:'sink',    x:332,y:172,w:124,h:62,  label:'싱크대·정수'},
   {id:'trash',   x:462,y:150,w:44, h:84,  label:'휴지통'},
   {id:'ice',     x:512,y:150,w:140,h:84,  label:'얼음'},
   {id:'seal',    x:666,y:10, w:160,h:178, label:'실링기'},
@@ -226,6 +232,8 @@ const ST = [
   {id:'storecup',x:838,y:10, w:154,h:74,  label:'매장 컵'},
   {id:'steam',   x:838,y:92, w:154,h:142, label:'스팀기'},
   {id:'togocup', x:228,y:330,w:92, h:84,  label:'테이크아웃 컵', low:1},
+  {id:'bench1',  x:380,y:330,w:80, h:84,  label:'작업대', low:1},
+  {id:'bench2',  x:464,y:330,w:80, h:84,  label:'작업대', low:1},
   {id:'counter', x:8,  y:430,w:212,h:52,  label:'카운터', low:1},
   {id:'pickup',  x:560,y:430,w:78, h:60,  label:'음료 두는 곳', low:1},
   {id:'lid',     x:642,y:430,w:56, h:60,  label:'뚜껑', low:1},
@@ -251,11 +259,12 @@ const pick = a => a[rnd(a.length)];
 const wpick = (a,w) => { let s=w.reduce((x,y)=>x+y,0), r=Math.random()*s; for(let i=0;i<a.length;i++){ if((r-=w[i])<0) return a[i]; } return a[a.length-1]; };
 const won = n => n.toLocaleString('ko-KR');
 const menuOf = id => MENU.find(m=>m.id===id);
+const playable = () => S.unlocked.filter(id=>menuOf(id) && !menuOf(id).hidden);
 const has = id => S.up.includes(id);
 const stOf = id => ST.find(s=>s.id===id);
 const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
-function load(){ try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.day){ const o = Object.assign(fresh(), s); o.unlocked = o.unlocked.filter(menuOf); return o; } }catch(e){} return null; }
+function load(){ try{ const s = JSON.parse(localStorage.getItem(KEY)); if(s && s.day){ const o = Object.assign(fresh(), s); o.unlocked = o.unlocked.filter(id=>menuOf(id)); if(!o.unlocked.some(id=>!menuOf(id).hidden)) o.unlocked = fresh().unlocked; return o; } }catch(e){} return null; }
 
 /* ================= 소리 ================= */
 let ac = null;
@@ -277,6 +286,7 @@ const sfx = {
   whirr(){ for(let i=0;i<6;i++) tone(180+i*20,.12,'sawtooth',.03,i*.1); },
   step(){ tone(260+Math.random()*60,.05,'sine',.04); },
   done(){ tone(880,.08,'sine',.1); tone(1175,.12,'sine',.1,.08); },
+  pour(){ tone(500,.15,'sine',.08); tone(380,.2,'sine',.08,.1); },
 };
 
 /* ================= 그림 ================= */
@@ -338,29 +348,43 @@ function mixHex(list){
   if(!t) return null;
   return '#'+[r,g,b].map(v=>Math.round(v/t).toString(16).padStart(2,'0')).join('');
 }
-function cupSVG(d){
-  const fruit = ['mango','straw','grapefruit'];
-  const parts = [...d.ext.map(k=>[EXT[k].color,1.2]), ...d.liq.map(k=>[LIQ[k].color,1]), ...d.tops.filter(k=>fruit.includes(k)).map(k=>[TOP[k].color,d.blended?1:.3])];
-  const col = mixHex(parts);
-  const n = d.ext.length + d.liq.length + (d.blended?1:0);
-  const lv = Math.min(1, n*.33 + d.ice*.08);
-  const top = 92 - lv*70;
-  const pearls = d.tops.filter(k=>['bpearl','sago'].includes(k)).map((k,i)=>[0,1,2,3,4,5].map(j=>`<circle cx="${26+j*10}" cy="${86-i*7-(j%2)*4}" r="4.5" fill="${TOP[k].color}" stroke="${k==='sago'?'#cfc8b6':'none'}"/>`).join('')).join('');
-  const others = d.tops.filter(k=>!['bpearl','sago','osman'].includes(k) && !(d.blended && fruit.includes(k))).map((k,i)=>`<rect x="${24+(i*17)%46}" y="${60+(i*11)%18}" width="12" height="12" rx="3" fill="${TOP[k].color}" stroke="#0002"/>`).join('');
-  const osman = d.tops.includes('osman') ? [0,1,2,3,4,5,6].map(i=>`<circle cx="${22+i*9}" cy="${top+6+(i%3)*8}" r="2.2" fill="#f39c12"/>`).join('') : '';
-  const ice = Array.from({length:Math.min(d.ice,4)},(_,i)=>`<rect x="${24+i*13}" y="${Math.max(24,top-4)+(i%2)*6}" width="14" height="13" rx="3" fill="#eaf8ff" opacity=".85" stroke="#a9d8ef"/>`).join('');
-  const seal = d.seal ? `<rect x="12" y="12" width="76" height="6" rx="3" fill="#ffd6de" stroke="${ink}" stroke-width="2.5"/>` : '';
-  const lid = d.lid ? `<path d="M10 18 q40 -26 80 0 z" fill="#ffffffcc" stroke="${ink}" stroke-width="3"/>` : '';
-  const straw = d.straw ? (d.straw==='three'
-      ? [0,1,2].map(i=>`<rect x="${50+i*7}" y="-18" width="5" height="58" rx="2" fill="#9fd8ff" stroke="${ink}" stroke-width="2" transform="rotate(12 60 20)"/>`).join('')
-      : `<rect x="58" y="-18" width="${d.straw==='thick'?12:7}" height="58" rx="3" fill="#ff8fa3" stroke="${ink}" stroke-width="2.5" transform="rotate(12 60 20)"/>`) : '';
-  const logo = d.cup==='togo' ? `<circle cx="50" cy="56" r="10" fill="#ffb3c6" opacity=".5"/>` : '';
-  const sz = d.size==='L' ? '' : ' transform="translate(8 10) scale(.84)"';
-  return `<svg viewBox="0 -20 100 120"><g${sz}>${straw}
-    <path d="M14 16 L22 96 Q50 102 78 96 L86 16 Z" fill="${d.cup==='store'?'#fff':'#fff7fb'}" stroke="${ink}" stroke-width="3.5"/>
-    <clipPath id="hc${d.id}"><path d="M14 16 L22 96 Q50 102 78 96 L86 16 Z"/></clipPath>
-    <g clip-path="url(#hc${d.id})">${col?`<rect x="0" y="${top}" width="100" height="100" fill="${col}"/>`:''}${pearls}${others}${osman}${ice}</g>
-    ${logo}${seal}${lid}</g></svg>`;
+const FRUIT = ['mango','straw','grapefruit'];
+function liquidColor(c){
+  return mixHex([...c.ext.map(k=>[EXT[k].color,1.2]), ...c.liq.map(k=>[LIQ[k].color,1]),
+    ...Object.entries(c.tops).filter(([k])=>FRUIT.includes(k)).map(([k,n])=>[TOP[k].color, (c.blended||c.shaken)?n*.4:0])]);
+}
+function itemSVG(it){
+  const c = it.c, col = liquidColor(c);
+  const n = c.ext.length + c.liq.length;
+  if(it.kind==='cup'){
+    const lv = Math.min(1, n*.45 + (it.got?.4:0) + c.ice*.06);
+    const top = 92 - lv*70;
+    const pearls = ['bpearl','sago'].filter(k=>c.tops[k]).map((k,i)=>Array.from({length:3+c.tops[k]*2},(_,j)=>`<circle cx="${24+j*8}" cy="${88-i*8-(j%2)*4}" r="4" fill="${TOP[k].color}" stroke="${k==='sago'?'#cfc8b6':'none'}"/>`).join('')).join('');
+    const others = Object.entries(c.tops).filter(([k])=>!['bpearl','sago','osman'].includes(k)).flatMap(([k,m])=>Array(m).fill(k)).map((k,i)=>`<rect x="${24+(i*17)%46}" y="${60+(i*11)%18}" width="12" height="12" rx="3" fill="${TOP[k].color}" stroke="#0002"/>`).join('');
+    const ice = Array.from({length:Math.min(c.ice,4)},(_,i)=>`<rect x="${24+i*13}" y="${Math.max(24,top-4)+(i%2)*6}" width="14" height="13" rx="3" fill="#eaf8ff" opacity=".85" stroke="#a9d8ef"/>`).join('');
+    const seal = it.seal ? `<rect x="12" y="12" width="76" height="6" rx="3" fill="#ffd6de" stroke="${ink}" stroke-width="2.5"/>` : '';
+    const lid = it.lid ? `<path d="M10 18 q40 -26 80 0 z" fill="#ffffffcc" stroke="${ink}" stroke-width="3"/>` : '';
+    const straw = it.straw ? (it.straw==='three'
+        ? [0,1,2].map(i=>`<rect x="${50+i*7}" y="-18" width="5" height="58" rx="2" fill="#9fd8ff" stroke="${ink}" stroke-width="2" transform="rotate(12 60 20)"/>`).join('')
+        : `<rect x="58" y="-18" width="${it.straw==='thick'?12:7}" height="58" rx="3" fill="#ff8fa3" stroke="${ink}" stroke-width="2.5" transform="rotate(12 60 20)"/>`) : '';
+    const sz = it.size==='L' ? '' : ' transform="translate(8 10) scale(.84)"';
+    return `<svg viewBox="0 -20 100 120"><g${sz}>${straw}
+      <path d="M14 16 L22 96 Q50 102 78 96 L86 16 Z" fill="${it.cup==='store'?'#fff':'#fff7fb'}" stroke="${ink}" stroke-width="3.5"/>
+      <clipPath id="hc${it.id}"><path d="M14 16 L22 96 Q50 102 78 96 L86 16 Z"/></clipPath>
+      <g clip-path="url(#hc${it.id})">${col&&n?`<rect x="0" y="${top}" width="100" height="100" fill="${col}"/>`:''}${pearls}${others}${ice}</g>
+      ${it.cup==='togo'?`<circle cx="50" cy="56" r="10" fill="#ffb3c6" opacity=".5"/>`:''}${seal}${lid}</g></svg>`;
+  }
+  const fill = n ? (col||'#eee') : 'none';
+  const lv = n ? 40 : 0;
+  const dirt = it.dirty ? `<circle cx="34" cy="70" r="5" fill="#b08968" opacity=".6"/><circle cx="62" cy="60" r="4" fill="#b08968" opacity=".6"/>` : '';
+  const ice = Array.from({length:Math.min(c.ice,3)},(_,i)=>`<rect x="${28+i*14}" y="${50+(i%2)*6}" width="12" height="11" rx="3" fill="#eaf8ff" stroke="#a9d8ef"/>`).join('');
+  if(it.kind==='pitcher') return `<svg viewBox="0 0 100 100"><path d="M24 14 h48 l-4 80 h-40z" fill="#eef6fb" stroke="${ink}" stroke-width="4"/>
+      <rect x="27" y="${94-lv-8}" width="42" height="${lv+4}" fill="${fill}"/>${c.hot?'<path d="M38 8 q-6 -8 0 -14 M56 8 q-6 -8 0 -14" stroke="#e2475f" stroke-width="3" fill="none"/>':''}${dirt}
+      <path d="M72 30 q16 4 10 30" stroke="${ink}" stroke-width="4" fill="none"/></svg>`;
+  if(it.kind==='shaker') return `<svg viewBox="0 0 100 100"><path d="M26 30 h48 l-6 64 h-36z" fill="#dfe6ec" stroke="${ink}" stroke-width="4"/>
+      <rect x="31" y="${94-lv}" width="38" height="${lv}" fill="${fill}" opacity=".9"/>${ice}${dirt}<rect x="32" y="10" width="36" height="20" rx="6" fill="#dfe6ec" stroke="${ink}" stroke-width="4"/></svg>`;
+  return `<svg viewBox="0 0 100 100"><path d="M22 10 h56 l-8 74 h-40z" fill="#e8f6ff" stroke="${ink}" stroke-width="4"/>
+      <rect x="27" y="${84-lv}" width="46" height="${lv}" fill="${fill}" opacity=".9"/>${ice}${dirt}<rect x="26" y="84" width="48" height="12" rx="4" fill="#555" stroke="${ink}" stroke-width="3"/></svg>`;
 }
 function binArt(k){
   const c = TOP[k].color;
@@ -373,17 +397,18 @@ function binArt(k){
 function stArt(s){
   switch(s.id){
     case 'ext': return `<svg width="70" height="42" viewBox="0 0 70 42">${Object.values(EXT).map((e,i)=>`<circle cx="${12+(i%3)*23}" cy="${10+Math.floor(i/3)*20}" r="7" fill="${e.color}" stroke="${ink}" stroke-width="2.5"/>`).join('')}</svg>`;
-    case 'blend1': case 'blend2': return `<svg width="54" height="64" viewBox="0 0 54 64"><path d="M10 4 h34 l-4 36 h-26z" fill="#e8f6ff" stroke="${ink}" stroke-width="3"/><rect x="6" y="40" width="42" height="20" rx="5" fill="#333" stroke="${ink}" stroke-width="3"/><circle cx="27" cy="50" r="4" fill="#9f9"/></svg>`;
+    case 'blend1': case 'blend2': return `<div class="slot"></div><svg width="54" height="22" viewBox="0 0 54 22"><rect x="6" y="2" width="42" height="18" rx="5" fill="#333" stroke="${ink}" stroke-width="3"/><circle cx="27" cy="11" r="4" fill="#9f9"/></svg>`;
     case 'syrup': return `<svg width="40" height="56" viewBox="0 0 40 56"><rect x="4" y="10" width="32" height="42" rx="5" fill="#fff" stroke="${ink}" stroke-width="3"/><path d="M20 10 v-8 h12" stroke="${ink}" stroke-width="3" fill="none"/><rect x="10" y="26" width="20" height="16" rx="3" fill="#ffe9a8"/></svg>`;
-    case 'shaker': return `<svg width="26" height="30" viewBox="0 0 26 30"><path d="M5 10 h16 l-2 18 h-12z" fill="#dfe6ec" stroke="${ink}" stroke-width="2.5"/><rect x="7" y="2" width="12" height="8" rx="3" fill="#dfe6ec" stroke="${ink}" stroke-width="2.5"/></svg>`;
+    case 'shaker': return `<div class="slot sm"></div>`;
     case 'ice': return `<svg width="70" height="36" viewBox="0 0 70 36">${[0,1,2,3,4].map(i=>`<rect x="${6+i*12}" y="${8+(i%2)*10}" width="14" height="13" rx="3" fill="#eaf8ff" stroke="#7fb8d6" stroke-width="2"/>`).join('')}</svg>`;
     case 'seal': return `<svg width="110" height="110" viewBox="0 0 110 110"><rect x="6" y="4" width="98" height="30" rx="6" fill="#ffd6de" stroke="${ink}" stroke-width="3"/><path d="M36 46 h38 l-6 50 h-26z" fill="#fff" stroke="${ink}" stroke-width="3"/><path d="M22 44 q10 -6 14 2 M88 44 q-10 -6 -14 2" stroke="${ink}" stroke-width="3" fill="none"/></svg>`;
     case 'storecup': return `<svg width="70" height="40" viewBox="0 0 70 40">${[0,1].map(i=>`<path d="M${8+i*30} 4 h24 l-3 32 h-18z" fill="#fff" stroke="${ink}" stroke-width="2.5"/>`).join('')}</svg>`;
-    case 'steam': return `<svg width="100" height="80" viewBox="0 0 100 80"><rect x="30" y="4" width="64" height="40" rx="6" fill="#dfe6ec" stroke="${ink}" stroke-width="3"/><path d="M48 44 l-6 14" stroke="${ink}" stroke-width="5" stroke-linecap="round"/><path d="M8 54 h22 l-3 22 h-16z" fill="#dfe6ec" stroke="${ink}" stroke-width="3"/><path d="M30 58 q8 2 4 10" stroke="${ink}" stroke-width="3" fill="none"/></svg>`;
+    case 'steam': return `<svg width="100" height="80" viewBox="0 0 100 80"><rect x="30" y="4" width="64" height="40" rx="6" fill="#dfe6ec" stroke="${ink}" stroke-width="3"/><path d="M48 44 l-6 14" stroke="${ink}" stroke-width="5" stroke-linecap="round"/><path d="M30 66 q-6 -8 0 -14 M42 70 q-6 -8 0 -14" stroke="#9fb3c4" stroke-width="3" fill="none"/></svg>`;
     case 'togocup': return `<svg width="70" height="48" viewBox="0 0 70 48">${[0,1].map(i=>`<path d="M${6+i*32} 4 h26 l-3 40 h-20z" fill="#fff7fb" stroke="${ink}" stroke-width="2.5"/><path d="M${6+i*32} 14 h26 M${6+i*32} 22 h26" stroke="${ink}" stroke-width="1.5" opacity=".5"/>`).join('')}</svg>`;
-    case 'wash': return `<svg width="60" height="70" viewBox="0 0 60 70"><path d="M16 6 h28 l-3 34 h-22z" fill="#eaf8ff" stroke="${ink}" stroke-width="3"/><path d="M30 64 v-18 M22 50 l8 -6 l8 6" stroke="#7fc8f8" stroke-width="4" stroke-linecap="round" fill="none"/><rect x="10" y="58" width="40" height="8" rx="3" fill="#c7ced6" stroke="${ink}" stroke-width="2"/></svg>`;
-    case 'sink': return `<svg width="70" height="20" viewBox="0 0 70 20"><rect x="4" y="4" width="62" height="14" rx="6" fill="#cfe7f2" stroke="${ink}" stroke-width="2.5"/></svg>`;
-    case 'pickup': return `<svg width="40" height="20" viewBox="0 0 40 20"><ellipse cx="20" cy="10" rx="16" ry="7" fill="none" stroke="${ink}" stroke-width="2.5" stroke-dasharray="3 3"/></svg>`;
+    case 'bench1': case 'bench2': return `<div class="slot"></div>`;
+    case 'wash': return `<svg width="60" height="70" viewBox="0 0 60 70"><path d="M30 64 v-18 M22 50 l8 -6 l8 6" stroke="#7fc8f8" stroke-width="4" stroke-linecap="round" fill="none"/><rect x="10" y="58" width="40" height="8" rx="3" fill="#c7ced6" stroke="${ink}" stroke-width="2"/></svg>`;
+    case 'sink': return `<svg width="70" height="22" viewBox="0 0 70 22"><rect x="4" y="6" width="50" height="14" rx="6" fill="#cfe7f2" stroke="${ink}" stroke-width="2.5"/><path d="M60 20 v-16 h-6" stroke="${ink}" stroke-width="3" fill="none"/><circle cx="64" cy="4" r="3" fill="#7fc8f8"/></svg>`;
+    case 'pickup': return `<div class="slot"></div>`;
     case 'lid': return `<svg width="34" height="26" viewBox="0 0 34 26">${[0,1,2].map(i=>`<rect x="3" y="${4+i*6}" width="28" height="5" rx="2" fill="#fff" stroke="${ink}" stroke-width="2"/>`).join('')}</svg>`;
     case 's_thick': case 's_thin': return `<svg width="36" height="26" viewBox="0 0 36 26">${[0,1,2,3].map(i=>`<rect x="${4+i*8}" y="2" width="${s.id==='s_thick'?6:3.5}" height="22" rx="2" fill="#ff8fa3" stroke="${ink}" stroke-width="1.5"/>`).join('')}</svg>`;
     case 's_three': return `<svg width="36" height="26" viewBox="0 0 36 26"><rect x="8" y="2" width="20" height="22" rx="4" fill="#9fd8ff" stroke="${ink}" stroke-width="1.5"/>${[0,1,2].map(i=>`<circle cx="${12+i*6}" cy="7" r="2" fill="#fff" stroke="${ink}" stroke-width="1"/>`).join('')}</svg>`;
@@ -403,7 +428,7 @@ function buildStage(){
     <div id="neonSign" class="hidden" style="position:absolute;left:880px;top:252px;color:#fff;font-size:24px;text-shadow:0 0 6px #ff6f91,0 0 14px #ff6f91;border:3px solid #fff;border-radius:12px;padding:0 10px;box-shadow:0 0 10px #ff6f91">OPEN</div>
     <div id="plantDeco" class="hidden" style="position:absolute;left:250px;top:440px;pointer-events:none"><svg width="44" height="60" viewBox="0 0 90 120"><path d="M45 80 q-40 -10 -38 -50 q30 4 38 50z M45 80 q40 -14 40 -56 q-32 6 -40 56z" fill="#5fbf6a" stroke="#2f7d3a" stroke-width="4"/><path d="M20 78 h50 l-6 40 h-38z" fill="#e98a5d" stroke="${ink}" stroke-width="4"/></svg></div>`;
   for(const s of ST){
-    h += `<div class="st ${s.top?'bin':''}" id="st_${s.id}" data-st="${s.id}" style="left:${s.x}px;top:${s.y}px;width:${s.w}px;height:${s.h}px">
+    h += `<div class="st ${s.top?'bin':''} ${s.low?'low':''}" id="st_${s.id}" data-st="${s.id}" style="left:${s.x}px;top:${s.y}px;width:${s.w}px;height:${s.h}px">
       ${s.top ? `<span class="lb">${TOP[s.top].name}</span>${binArt(s.top)}` : `${stArt(s)}<span class="lb">${s.label}</span>`}</div>`;
   }
   h += `<div id="player" class="who"><div class="wob">${playerSVG()}</div><div class="hold"></div></div><div id="custLayer"></div>`;
@@ -420,7 +445,7 @@ const P = {x:150, y:340, tx:150, ty:340, fromX:150, fromY:340, t:1, dur:0, then:
 function standFor(s){
   const cx = s.x + s.w/2;
   if(s.id==='counter') return {x:120, y:AISLE.y1};
-  if(s.id==='togocup') return {x:cx, y:AISLE.y0+5};
+  if(['togocup','bench1','bench2'].includes(s.id)) return {x:cx, y:AISLE.y0+5};
   return {x:clamp(cx,AISLE.x0,AISLE.x1), y: s.low ? AISLE.y1 : AISLE.y0};
 }
 function walkTo(x, y, then){
@@ -466,66 +491,135 @@ function updatePlayer(dt){
   }
 }
 function work(sec, fn){ P.busy = {left:sec, total:sec, fn}; }
-function renderHold(){ $('player').querySelector('.hold').innerHTML = P.hold ? cupSVG(P.hold) : ''; renderInfo(); }
 
-/* ================= 음료 만들기 ================= */
-let cupId = 0;
-const newDrink = (cup,size) => ({id:++cupId, cup, size, ext:[], liq:[], tops:[], ice:0, sugar:0, shaken:false, blended:false, seal:false, lid:false, straw:null});
+/* ================= 손에 드는 것: 컵, 액기스 통, 쉐이커, 블렌더 통 ================= */
+let itemId = 0;
+const mix = () => ({ext:[], liq:[], tops:{}, ice:0, sugar:0, shaken:false, blended:false, hot:false});
+const newItem = (kind, extra={}) => Object.assign({id:++itemId, kind, c:mix(), dirty:false}, extra);
+const KIND_NAME = {cup:'컵', pitcher:'액기스 통', shaker:'쉐이커', jar:'블렌더 통'};
+const isEmpty = c => !c.ext.length && !c.liq.length && !Object.keys(c.tops).length && !c.ice && !c.sugar;
+function pourInto(dst, src){
+  const a = dst.c, b = src.c;
+  a.ext.push(...b.ext); a.liq.push(...b.liq);
+  for(const [k,n] of Object.entries(b.tops)) a.tops[k] = (a.tops[k]||0)+n;
+  a.sugar += b.sugar; a.shaken ||= b.shaken; a.blended ||= b.blended; a.hot ||= b.hot;
+  if(dst.kind==='cup') dst.mixIce = (dst.mixIce||0) + b.ice; else a.ice += b.ice;
+  if(dst.kind==='cup') dst.got = true;
+  src.c = mix(); src.dirty = true;
+}
+function addTo(it, what){   // 재료 칸에서 손에 든 것에 넣기
+  const c = it.c;
+  if(it.kind==='cup' && (it.seal||it.lid)){ toast('이미 닫았어요'); return false; }
+  if(it.dirty){ toast(`${KIND_NAME[it.kind]}를 먼저 씻어요`); return false; }
+  if(what.top){ if(it.kind==='pitcher'){ toast('액기스 통엔 토핑을 안 넣어요'); return false; } c.tops[what.top] = (c.tops[what.top]||0)+1; }
+  if(what.ice){ if(it.kind==='pitcher'){ toast('얼음은 쉐이커나 컵에 넣어요'); return false; } c.ice++; if(it.kind==='cup') it.cupIce = (it.cupIce||0)+1; }
+  if(what.sugar) c.sugar++;
+  if(what.liq) c.liq.push(what.liq);
+  return true;
+}
+function renderHold(){ $('player').querySelector('.hold').innerHTML = P.hold ? itemSVG(P.hold) : ''; renderInfo(); renderSlots(); }
 
+/* ================= 기계에 도착했을 때 ================= */
 function arrive(id){
   const s = stOf(id), el = $('st_'+id);
   el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
-  const d = P.hold;
-  const needCup = () => { if(!d){ toast('먼저 컵을 들어요 (매장 컵·테이크아웃 컵)'); return false; } return true; };
-  const open = () => { if(d.seal||d.lid){ toast('이미 닫았어요'); return false; } return true; };
-  if(s.top){ if(!needCup()||!open()) return; d.tops.push(s.top); sfx.pop(); renderHold(); return; }
+  const h = P.hold;
+  const need = msg => { toast(msg); return null; };
+  if(s.top){ if(!h) return need('컵이나 쉐이커를 들고 와요'); if(addTo(h,{top:s.top})){ sfx.pop(); renderHold(); } return; }
   switch(id){
     case 'storecup': case 'togocup':
-      if(d){ toast('손에 이미 컵이 있어요'); return; }
+      if(h) return need('손이 꽉 찼어요. 작업대에 내려놔요');
       choice(id==='storecup'?'매장 컵 사이즈':'테이크아웃 컵 사이즈', [['M','레귤러 (M)'],['L','라지 (L)']], k=>{
-        P.hold = newDrink(id==='storecup'?'store':'togo', k); sfx.plop(); renderHold();
+        P.hold = newItem('cup', {cup:id==='storecup'?'store':'togo', size:k, seal:false, lid:false, straw:null}); sfx.plop(); renderHold();
       });
       return;
-    case 'ext':
-      if(!needCup()||!open()) return;
-      if(G.extDirty){ toast('액기스 통을 먼저 세척해요!'); return; }
+    case 'bench1': case 'bench2': {
+      const slot = G.bench[id];
+      if(!h){ if(!slot) return need('작업대가 비었어요'); P.hold = slot; G.bench[id] = null; sfx.pop(); renderHold(); return; }
+      if(h.kind==='cup'){ if(slot) return need('작업대에 이미 컵이 있어요'); G.bench[id] = h; P.hold = null; sfx.plop(); renderHold(); return; }
+      if(!slot) return need('작업대에 컵을 먼저 놔요');
+      if(isEmpty(h.c)) return need(`${KIND_NAME[h.kind]}가 비었어요`);
+      if(slot.seal||slot.lid) return need('그 컵은 이미 닫았어요');
+      pourInto(slot, h); sfx.pour(); renderHold(); toast(`컵에 부었어요. ${KIND_NAME[h.kind]}는 ${h.kind==='pitcher'?'세척':'싱크대'}에서 씻어요`); return;
+    }
+    case 'ext': {
+      const m = G.machine;
+      if(m.state==='brewing') return need('액기스 만드는 중이에요');
+      if(m.state==='ready'){
+        if(!h){ P.hold = m.pitcher; m.pitcher = null; m.state='out'; sfx.pop(); renderHold(); badges(); return; }
+        if(h.kind==='shaker' || h.kind==='cup'){ if(h.dirty) return need('먼저 씻어요'); pourInto(h, m.pitcher); m.state='dirty'; sfx.pour(); renderHold(); badges(); toast('액기스를 부었어요. 통은 세척해요'); return; }
+        return need('빈손으로 와서 통을 들거나, 쉐이커를 들고 와요');
+      }
+      if(m.state==='out') return need('액기스 통을 들고 있어요. 세척에서 씻어요');
+      if(m.state==='dirty') return need('액기스 통을 먼저 세척해요');
       choice('어떤 음료 액기스?', Object.entries(EXT).map(([k,v])=>[k,v.name,v.color]), k=>{
-        work(.8,()=>{ d.ext.push(k); G.extDirty = true; sfx.plop(); renderHold(); badges(); });
+        m.state='brewing'; m.left=T_BREW; m.pitcher = newItem('pitcher'); m.pitcher.c.ext.push(k); sfx.plop(); badges();
+        toast(`${T_BREW}초 동안 액기스를 만들어요. 그동안 다른 일 해요!`);
       });
       return;
-    case 'wash':
-      if(!G.extDirty){ toast('액기스 통이 이미 깨끗해요'); return; }
-      work(1,()=>{ G.extDirty=false; sfx.done(); badges(); }); return;
-    case 'fridge': if(!needCup()||!open()) return;
-      choice('냉장고', [['milk','우유',LIQ.milk.color],['mango','망고주스',LIQ.mango.color]], k=>{ d.liq.push(k); sfx.plop(); renderHold(); });
-      return;
-    case 'steam': if(!needCup()||!open()) return;
-      choice('스팀기', [['steam','스팀 우유',LIQ.steam.color],['water','뜨거운 물',LIQ.water.color]], k=>{ work(1.2,()=>{ d.liq.push(k); sfx.done(); renderHold(); }); });
-      return;
-    case 'syrup': if(!needCup()||!open()) return; d.sugar++; sfx.plop(); renderHold(); return;
-    case 'ice': if(!needCup()||!open()) return; d.ice++; sfx.ice(); renderHold(); return;
-    case 'shaker': if(!needCup()||!open()) return;
-      if(G.dirty.shaker){ toast('쉐이커가 더러워요. 싱크대에서 헹궈요'); return; }
-      sfx.ice(); work(1.1,()=>{ d.shaken=true; G.dirty.shaker=true; sfx.done(); renderHold(); badges(); }); return;
+    }
+    case 'wash': {
+      const m = G.machine;
+      if(h && h.kind==='pitcher'){ work(1,()=>{ P.hold=null; m.pitcher=null; m.state='empty'; sfx.done(); renderHold(); badges(); }); return; }
+      if(m.state==='dirty'){ work(1,()=>{ m.pitcher=null; m.state='empty'; sfx.done(); badges(); }); return; }
+      return need('세척은 액기스 통을 씻는 곳이에요');
+    }
+    case 'shaker': {
+      if(!h){ if(!G.shakerHome) return need('쉐이커는 손에 있거나 싱크대에 가야 해요'); P.hold = G.shakerHome; G.shakerHome = null; sfx.pop(); renderHold(); return; }
+      if(h.kind==='shaker'){
+        if(h.dirty) return need('싱크대에서 헹궈요');
+        if(isEmpty(h.c)) return need('쉐이커가 비었어요');
+        if(!h.c.ice) toast('얼음 없이 흔들어요?');
+        work(1.2,()=>{ h.c.shaken=true; sfx.done(); renderHold(); }); sfx.ice(); return;
+      }
+      if(h.kind==='pitcher' && G.shakerHome){ pourInto(G.shakerHome, h); sfx.pour(); renderHold(); toast('쉐이커에 부었어요. 통은 세척해요'); return; }
+      return need('쉐이커를 들려면 빈손으로 와요');
+    }
     case 'blend1': case 'blend2': {
       const b = G.blend[id];
-      if(b.cup){ if(b.left>0){ toast('아직 갈고 있어요'); return; } if(d){ toast('손에 든 컵을 먼저 내려놔요'); return; }
-        P.hold = b.cup; b.cup = null; sfx.pop(); renderHold(); badges(); return; }
-      if(!needCup()||!open()) return;
-      if(G.dirty[id]){ toast('블렌더가 더러워요. 싱크대에서 헹궈요'); return; }
-      b.cup = d; b.left = 3; P.hold = null; sfx.whirr(); renderHold(); badges(); toast('3초 동안 갈아요. 그동안 다른 일 해도 돼요!'); return;
+      if(b.jar && b.left>0) return need('아직 갈고 있어요');
+      if(!h){ if(!b.jar) return need('블렌더 통을 들고 있거나 싱크대에 있어요'); P.hold = b.jar; b.jar = null; sfx.pop(); renderHold(); badges(); return; }
+      if(h.kind==='jar'){
+        if(b.jar) return need('여긴 이미 통이 있어요');
+        if(h.dirty) return need('싱크대에서 헹궈요');
+        if(isEmpty(h.c)) return need('통이 비었어요');
+        b.jar = h; P.hold = null;
+        if(!h.c.blended){ b.left = T_BLEND; sfx.whirr(); toast(`${T_BLEND}초 동안 갈아요. 그동안 컵 준비!`); }
+        renderHold(); badges(); return;
+      }
+      return need('블렌더 통을 들려면 빈손으로 와요');
     }
     case 'sink':
-      if(!(G.dirty.shaker || G.dirty.blend1 || G.dirty.blend2)){ toast('헹굴 게 없어요'); return; }
-      work(1.4,()=>{ G.dirty = {shaker:false, blend1:false, blend2:false}; sfx.done(); badges(); }); return;
-    case 'trash': if(!d){ toast('버릴 게 없어요'); return; } P.hold=null; sfx.bad(); renderHold(); toast('버렸어요'); return;
-    case 'seal': if(!needCup()) return; if(d.seal){ toast('이미 실링했어요'); return; } if(d.lid){ toast('뚜껑 끼우기 전에 실링해요'); return; }
-      work(.9,()=>{ d.seal=true; sfx.done(); renderHold(); }); return;
-    case 'lid': if(!needCup()) return; d.lid=true; sfx.pop(); renderHold(); return;
-    case 's_thick': case 's_thin': case 's_three': if(!needCup()) return;
-      d.straw = {s_thick:'thick', s_thin:'thin', s_three:'three'}[id]; sfx.pop(); renderHold(); return;
+      if(!h) return need('씻을 걸 들고 와요');
+      if(h.dirty){
+        if(h.kind==='pitcher') return need('액기스 통은 세척에서 씻어요');
+        work(1,()=>{ h.dirty=false; h.c=mix(); P.hold=null;
+          if(h.kind==='shaker') G.shakerHome = h; else G.blend[h.home].jar = h;
+          sfx.done(); renderHold(); badges(); });
+        return;
+      }
+      if(h.kind==='pitcher') return need('액기스 통엔 물을 안 넣어요');
+      if(addTo(h,{liq:'water'})){ sfx.pour(); renderHold(); } return;
+    case 'fridge': if(!h) return need('블렌더 통을 들고 와요'); if(h.kind==='pitcher') return need('통엔 안 넣어요');
+      if(addTo(h,{liq:'mango'})){ sfx.plop(); renderHold(); } return;
+    case 'syrup': if(!h) return need('뭔가 들고 와요'); if(addTo(h,{sugar:1})){ sfx.plop(); renderHold(); } return;
+    case 'ice': if(!h) return need('쉐이커·블렌더 통·컵을 들고 와요'); if(addTo(h,{ice:1})){ sfx.ice(); renderHold(); } return;
+    case 'steam':
+      if(!h || h.kind!=='pitcher') return need('스팀기는 액기스 통에 써요');
+      if(h.c.hot) return need('이미 뜨거워요');
+      work(1.5,()=>{ h.c.hot=true; sfx.done(); renderHold(); }); return;
+    case 'trash':
+      if(!h) return need('버릴 게 없어요');
+      if(h.kind==='cup'){ P.hold=null; toast('컵을 버렸어요'); }
+      else { h.c = mix(); h.dirty = true; toast(`비웠어요. ${h.kind==='pitcher'?'세척':'싱크대'}에서 씻어요`); }
+      sfx.bad(); renderHold(); return;
+    case 'seal': if(!h || h.kind!=='cup') return need('컵을 들고 와요'); if(h.seal) return need('이미 실링했어요'); if(h.lid) return need('뚜껑 전에 실링해요');
+      work(.9,()=>{ h.seal=true; sfx.done(); renderHold(); }); return;
+    case 'lid': if(!h || h.kind!=='cup') return need('컵을 들고 와요'); h.lid=true; sfx.pop(); renderHold(); return;
+    case 's_thick': case 's_thin': case 's_three': if(!h || h.kind!=='cup') return need('컵을 들고 와요');
+      h.straw = {s_thick:'thick', s_thin:'thin', s_three:'three'}[id]; sfx.pop(); renderHold(); return;
     case 'counter': takeOrder(); return;
-    case 'pickup': if(!needCup()) return; serve(); return;
+    case 'pickup': if(!h || h.kind!=='cup') return need('완성된 컵을 들고 와요'); serve(); return;
   }
 }
 
@@ -533,7 +627,7 @@ function arrive(id){
 let custId = 0;
 function spawn(){
   const c = {id:++custId, type:pick(ANIMALS), fur:pick(FUR), shirt:pick(SHIRT), x:DOOR.x, y:DOOR.y, tx:COUNTER_SPOT.x, ty:COUNTER_SPOT.y,
-    state:'in', order:makeOrder(), pat:1, patMax:(110 - Math.min(S.day,8)*5)*(has('plant')?1.25:1), mood:'idle', say:null, ph:Math.random()*6};
+    state:'in', order:makeOrder(), pat:1, patMax:(130 - Math.min(S.day,8)*5)*(has('plant')?1.25:1), mood:'idle', say:null, ph:Math.random()*6};
   const el = document.createElement('div'); el.className='who cust'; el.id='c'+c.id;
   el.innerHTML = `<div class="wob"></div>`; el.addEventListener('click', e=>{ e.stopPropagation(); if(c.state==='order') goSt('counter'); });
   $('custLayer').appendChild(el);
@@ -590,10 +684,10 @@ function takeOrder(){
 
 /* ================= 주문 ================= */
 function makeOrder(){
-  const m = menuOf(pick(S.unlocked));
+  const m = menuOf(pick(playable()));
   const temp = pick(m.temp);
   const o = {menu:m.id, temp, togo: Math.random()<.5, size: Math.random()<.6?'M':'L', sugar: wpick([0,1,2,3,4],[1,2,3,2,1]),
-    extra: Math.random()<(S.day>=2?.35:.15) ? pick(EXTRA.filter(k=>!m.top.includes(k))) : null};
+    extra: Math.random()<(S.day>=2?.3:.12) ? pick(EXTRA.filter(k=>!m.tops[k])) : null};
   o.price = m.price + (o.size==='L'?500:0) + (o.extra?500:0);
   o.line = `${temp==='ice'?'아이스':'핫'} ${m.name}!`;
   return o;
@@ -603,40 +697,51 @@ function orderLines(o){
   return [`<b>${m.name}</b>`, `${o.temp==='ice'?'아이스':'핫'} · ${o.togo?'포장':'매장'}`, `${o.size==='L'?'라지':'레귤러'} · 당도 ${SUGAR[o.sugar]}%`,
     o.extra?`+ ${TOP[o.extra].name} 추가`:''].filter(Boolean).join('<br>');
 }
-// 빨대 규칙: 토핑(펄·사고·푸딩·젤리)이 들어가면 두꺼운 빨대, 아니면 라떼는 3구, 나머지는 일반
-function strawFor(o){
-  const m = menuOf(o.menu), tops = [...m.top, ...(o.extra?[o.extra]:[])];
-  if(tops.some(k=>CHEWY.includes(k))) return 'thick';
-  return m.latte ? 'three' : 'thin';
+const wantTops = o => { const t = Object.assign({}, menuOf(o.menu).tops); if(o.extra) t[o.extra] = (t[o.extra]||0)+1; return t; };
+function strawFor(o){   // 토핑 들어가면 두꺼운, 라떼는 3구, 나머지 일반
+  if(Object.keys(wantTops(o)).some(k=>CHEWY.includes(k))) return 'thick';
+  return menuOf(o.menu).latte ? 'three' : 'thin';
 }
 const STRAW_NAME = {thick:'두꺼운 빨대', thin:'일반 빨대', three:'3구 빨대'};
 
 /* ================= 채점 ================= */
 function judge(o, d){
-  const m = menuOf(o.menu), why = []; let s = 100;
+  const m = menuOf(o.menu), c = d.c, why = []; let s = 100;
   const hot = o.temp==='hot';
-  const wantLiq = m.liq.map(k=>hot&&k==='milk'?'steam':k).concat(hot && !m.liq.length ? ['water'] : []);
-  const wantTop = [...m.top, ...(o.extra?[o.extra]:[])];
-  const cmp = (want, got, names, miss, extra) => {
-    for(const k of new Set([...want, ...got])){
-      const w = want.filter(x=>x===k).length, g = got.filter(x=>x===k).length;
-      if(g<w){ s-=15; why.push(`${names[k].name} ${miss}`); }
-      else if(g>w){ s -= w?4:12; why.push(w?`${names[k].name}이 너무 많아요`:`${names[k].name}${extra}`); }
-    }
-  };
-  cmp(m.ext, d.ext, EXT, '액기스가 빠졌어요', ' 액기스가 들어갔어요');
-  cmp(wantLiq, d.liq, LIQ, '이(가) 빠졌어요', '은(는) 안 들어가요');
-  cmp(wantTop, d.tops, TOP, '이(가) 없어요', '은(는) 안 시켰어요');
-  if(hot){
-    if(d.ice){ s-=15; why.push('핫인데 얼음이 들어갔어요'); }
-    if(d.shaken){ s-=5; why.push('핫은 쉐이커 안 써요'); }
-  } else {
-    if(!d.ice){ s-=12; why.push('아이스인데 얼음이 없어요'); }
-    if(m.blend){ if(!d.blended){ s-=15; why.push('블렌더에 안 갈았어요'); } }
-    else if(!d.shaken){ s-=10; why.push('쉐이커로 흔들지 않았어요'); }
+  // 액기스
+  const want = m.ext ? [m.ext] : [];
+  for(const k of want) if(!c.ext.includes(k)){ s-=25; why.push(`${EXT[k].name} 액기스가 아니에요`); }
+  for(const k of c.ext) if(!want.includes(k)){ s-=15; why.push(`${EXT[k].name} 액기스가 들어갔어요`); break; }
+  if(c.ext.length > want.length && want.every(k=>c.ext.includes(k))){ s-=5; why.push('액기스가 너무 많아요'); }
+  // 주스·물
+  for(const k of new Set([...m.liq, ...c.liq])){
+    const w = m.liq.includes(k), g = c.liq.filter(x=>x===k).length;
+    if(w && !g){ s-=12; why.push(`${LIQ[k].name}이 빠졌어요`); } else if(!w && g){ s-=10; why.push(`${LIQ[k].name}은 안 들어가요`); }
   }
-  const ds = Math.abs(Math.min(d.sugar,4)-o.sugar);
-  if(ds===1){ s-=7; why.push(d.sugar>o.sugar?'조금 달아요':'조금 덜 달아요'); } else if(ds>1){ s-=15; why.push(d.sugar>o.sugar?'너무 달아요!':'하나도 안 달아요'); }
+  // 토핑 (스푼 수)
+  const wt = wantTops(o);
+  for(const k of new Set([...Object.keys(wt), ...Object.keys(c.tops)])){
+    const w = wt[k]||0, g = c.tops[k]||0;
+    if(w && !g){ s-=15; why.push(`${TOP[k].name}이(가) 없어요`); }
+    else if(!w && g){ s-=12; why.push(`${TOP[k].name}은(는) 안 들어가요`); }
+    else if(w!==g){ s-=5; why.push(`${TOP[k].name} ${w}스푼이에요`); }
+  }
+  // 온도
+  if(hot){
+    if(!c.hot){ s-=15; why.push('스팀을 안 해서 안 뜨거워요'); }
+    if(c.ice || d.mixIce){ s-=15; why.push('핫인데 얼음이 들어갔어요'); }
+    if(c.shaken){ s-=5; why.push('핫은 쉐이커 안 써요'); }
+  } else {
+    if(c.hot){ s-=10; why.push('아이스인데 스팀을 했어요'); }
+    if(m.blend){ if(!c.blended){ s-=20; why.push('블렌더에 안 갈았어요'); } else if(!d.mixIce){ s-=5; why.push('갈 때 얼음을 안 넣었어요'); } }
+    else {
+      if(!c.shaken){ s-=12; why.push('쉐이커로 흔들지 않았어요'); }
+      else if(!d.mixIce){ s-=6; why.push('쉐이커에 얼음을 안 넣었어요'); }
+      if(!d.cupIce){ s-=8; why.push('컵에 얼음을 또 넣어야 해요'); }
+    }
+  }
+  const sg = Math.min(c.sugar,4), ds = Math.abs(sg-o.sugar);
+  if(ds===1){ s-=7; why.push(c.sugar>o.sugar?'조금 달아요':'조금 덜 달아요'); } else if(ds>1){ s-=15; why.push(c.sugar>o.sugar?'너무 달아요!':'하나도 안 달아요'); }
   if(d.size!==o.size){ s-=10; why.push(o.size==='L'?'라지였는데…':'레귤러였는데…'); }
   if((d.cup==='togo')!==o.togo){ s-=10; why.push(o.togo?'포장인데 매장 컵이에요':'매장인데 테이크아웃 컵이에요'); }
   if(o.togo){
@@ -668,6 +773,7 @@ function serve(){
   floatAt(780, 330, `${'★'.repeat(stars)}${'☆'.repeat(3-stars)} +${won(pay+tip)}원`, stars?'':'bad');
   if(r.why.length) setTimeout(()=>floatAt(780, 290, r.why.slice(0,2).join(' · '), 'bad'), 500);
   stars ? sfx.coin() : sfx.bad();
+  G.last = {name:menuOf(c.order.menu).name, score:r.score, why:r.why};
   renderInfo();
 }
 
@@ -679,27 +785,51 @@ function hud(){
   $('neonSign')?.classList.toggle('hidden', !has('neon'));
   $('plantDeco')?.classList.toggle('hidden', !has('plant'));
 }
+function setBadge(id, txt, ok){
+  const el=$('st_'+id); let b=el.querySelector('.badge');
+  if(txt===null){ b&&b.remove(); return; }
+  if(!b){ b=document.createElement('span'); b.className='badge'; el.appendChild(b); }
+  b.textContent=txt; b.classList.toggle('ok',!!ok);
+}
+function setProg(id, frac){
+  const el=$('st_'+id); let p = el.querySelector('.prog');
+  if(frac===null){ p&&p.remove(); return; }
+  if(!p){ p=document.createElement('div'); p.className='prog'; p.innerHTML='<i></i>'; el.appendChild(p); }
+  p.firstChild.style.width=(100*frac)+'%';
+}
 function badges(){
   if(!G) return;
-  const set = (id, txt, ok) => { const el=$('st_'+id); let b=el.querySelector('.badge'); if(txt===null){ b&&b.remove(); return; } if(!b){ b=document.createElement('span'); b.className='badge'; el.appendChild(b); } b.textContent=txt; b.classList.toggle('ok',!!ok); };
-  set('ext', G.extDirty ? '세척 필요' : null);
-  set('wash', G.extDirty ? '!' : null);
-  for(const k of ['shaker','blend1','blend2']) $('st_'+k).classList.toggle('dirty', !!G.dirty[k]);
+  const m = G.machine;
+  setBadge('ext', m.state==='ready'?'완성!':m.state==='dirty'?'세척 필요':m.state==='out'?'통 들고 감':null, m.state==='ready');
+  setProg('ext', m.state==='brewing' ? 1-m.left/T_BREW : null);
+  setBadge('wash', (m.state==='dirty' || (P.hold&&P.hold.kind==='pitcher'&&P.hold.dirty)) ? '!' : null);
   for(const k of ['blend1','blend2']){
-    const b = G.blend[k], el=$('st_'+k); let p = el.querySelector('.prog');
-    if(b.cup && b.left>0){ if(!p){ p=document.createElement('div'); p.className='prog'; p.innerHTML='<i></i>'; el.appendChild(p);} p.firstChild.style.width=(100*(1-b.left/3))+'%'; }
-    else if(p) p.remove();
-    set(k, b.cup && b.left<=0 ? '완성!' : null, true);
+    const b = G.blend[k];
+    setProg(k, b.jar && b.left>0 ? 1-b.left/T_BLEND : null);
+    setBadge(k, b.jar && b.jar.c.blended && b.left<=0 ? '완성!' : !b.jar ? '통 없음' : null, b.jar && b.jar.c.blended);
   }
+  setBadge('shaker', G.shakerHome ? null : '들고 감');
+  renderSlots();
+}
+function renderSlots(){
+  if(!G) return;
+  for(const k of ['bench1','bench2']){ const s = $('st_'+k).querySelector('.slot'); if(s) s.innerHTML = G.bench[k] ? itemSVG(G.bench[k]) : ''; }
+  for(const k of ['blend1','blend2']){ const s = $('st_'+k).querySelector('.slot'); if(s) s.innerHTML = G.blend[k].jar ? itemSVG(G.blend[k].jar) : ''; }
+  const sh = $('st_shaker').querySelector('.slot'); if(sh) sh.innerHTML = G.shakerHome ? itemSVG(G.shakerHome) : '';
+}
+function contentChips(it){
+  const c = it.c;
+  const list = [...c.ext.map(k=>EXT[k].name+' 액기스'), ...c.liq.map(k=>LIQ[k].name),
+    ...Object.entries(c.tops).map(([k,n])=>`${TOP[k].name} ${n}`),
+    (c.ice||it.mixIce) ? `얼음 ${c.ice}` : '', c.sugar?`시럽 ${c.sugar}(${SUGAR[Math.min(c.sugar,4)]}%)`:'',
+    c.shaken?'흔듦':'', c.blended?'갈음':'', c.hot?'스팀':'', it.dirty?'더러움':''];
+  if(it.kind==='cup') list.unshift(`${it.cup==='store'?'매장 컵':'테이크아웃 컵'} ${it.size}`), list.push(it.seal?'실링':'', it.lid?'뚜껑':'', it.straw?STRAW_NAME[it.straw]:'');
+  return list.filter(Boolean);
 }
 function renderInfo(){
   if(!G){ $('info').innerHTML=''; return; }
   const d = P.hold;
-  const chips = d ? [d.cup==='store'?'매장 컵':'테이크아웃 컵', d.size,
-      ...d.ext.map(k=>EXT[k].name+' 액기스'), ...d.liq.map(k=>LIQ[k].name), ...d.tops.map(k=>TOP[k].name),
-      d.ice?`얼음 ${d.ice}`:'', `당도 ${SUGAR[Math.min(d.sugar,4)]}%${d.sugar>4?'+':''}`, d.shaken?'흔듦':'', d.blended?'갈음':'',
-      d.seal?'실링':'', d.lid?'뚜껑':'', d.straw?STRAW_NAME[d.straw]:''].filter(Boolean) : [];
-  const held = `<div class="held">${d?cupSVG(d):''}<div><b>들고 있는 음료</b><br>${d ? chips.map(c=>`<span class="chip">${c}</span>`).join('') : '<span style="color:#8b6b5d">빈손이에요. 컵부터 들어요!</span>'}</div></div>`;
+  const held = `<div class="held">${d?itemSVG(d):''}<div><b>${d?KIND_NAME[d.kind]+' 들고 있어요':'빈손'}</b><br>${d ? contentChips(d).map(c=>`<span class="chip">${c}</span>`).join('') || '<span style="color:#8b6b5d">비어 있어요</span>' : '<span style="color:#8b6b5d">컵부터 들어서 작업대에 놔요</span>'}</div></div>`;
   const tks = G.custs.filter(c=>c.state==='wait').sort((a,b)=>a.slot-b.slot).map(c=>{
     const col = c.pat>.6?'var(--mint)':c.pat>.3?'var(--gold)':'var(--berry)';
     return `<div class="tk"><div class="face">${custSVG(c,c.mood)}</div>${orderLines(c.order)}<div class="pat"><i style="width:${Math.max(0,c.pat*100)}%;background:${col}"></i></div></div>`;
@@ -712,7 +842,7 @@ function floatAt(x,y,t,cls=''){
   e.style.left=x+'px'; e.style.top=y+'px'; e.style.zIndex=999; $('stage').appendChild(e); setTimeout(()=>e.remove(),1700);
 }
 let toastT = 0;
-function toast(t){ const e=$('toast'); e.textContent=t; e.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>e.classList.remove('on'),1700); }
+function toast(t){ const e=$('toast'); e.textContent=t; e.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>e.classList.remove('on'),1900); }
 let choiceCb = null;
 function choice(title, opts, cb){
   choiceCb = cb;
@@ -728,9 +858,10 @@ $('choice').addEventListener('click', e=>{
 /* ================= 하루 흐름 ================= */
 let running = false, last = 0, infoT = 0;
 function startDay(){
-  G = {total: Math.min(5+S.day,12) + (has('neon')?2:0), spawned:0, served:0, angry:0, income:0, tips:0, stars:0, perfect:0,
-       custs:[], extDirty:false, dirty:{shaker:false,blend1:false,blend2:false},
-       blend:{blend1:{cup:null,left:0}, blend2:{cup:null,left:0}}, next:1.5, over:false};
+  G = {total: Math.min(4+S.day,12) + (has('neon')?2:0), spawned:0, served:0, angry:0, income:0, tips:0, stars:0, perfect:0,
+       custs:[], machine:{state:'empty', left:0, pitcher:null},
+       shakerHome:newItem('shaker'), blend:{blend1:{jar:newItem('jar',{home:'blend1'}),left:0}, blend2:{jar:newItem('jar',{home:'blend2'}),left:0}},
+       bench:{bench1:null, bench2:null}, next:1.5, over:false};
   P.hold = null; P.busy = null; $('custLayer').innerHTML=''; renderHold(); badges(); hud(); renderInfo();
   running = true;
 }
@@ -741,8 +872,10 @@ function checkDayEnd(){
 function tickDay(dt){
   G.next -= dt;
   const atCounter = G.custs.some(c=>c.state==='in'||c.state==='order');
-  if(G.next<=0 && G.spawned<G.total && !atCounter){ spawn(); G.next = Math.max(8, 18 - S.day) + Math.random()*6; }
-  for(const k of ['blend1','blend2']){ const b=G.blend[k]; if(b.cup && b.left>0){ b.left-=dt; if(b.left<=0){ b.cup.blended=true; G.dirty[k]=true; sfx.done(); } badges(); } }
+  if(G.next<=0 && G.spawned<G.total && !atCounter){ spawn(); G.next = Math.max(14, 26 - S.day*2) + Math.random()*8; }
+  const m = G.machine;
+  if(m.state==='brewing'){ m.left-=dt; if(m.left<=0){ m.state='ready'; sfx.done(); } badges(); }
+  for(const k of ['blend1','blend2']){ const b=G.blend[k]; if(b.jar && b.left>0){ b.left-=dt; if(b.left<=0){ b.jar.c.blended=true; sfx.done(); } badges(); } }
 }
 function loop(t){
   const dt = Math.min(.05, (t-last)/1000 || 0); last = t;
@@ -759,7 +892,7 @@ function titleScreen(){
   modal(`<h2>몽글 <em>티하우스</em></h2>
     <div style="width:110px;height:110px;margin:4px auto">${playerSVG()}</div>
     <p>오늘부터 버블티 카페 알바생!<br>기계나 바닥을 누르면 그쪽으로 뭉실뭉실 걸어가요.</p>
-    <p class="sub">카운터에서 주문 받기 → 컵 들기 → 액기스·토핑·시럽·얼음·우유 → 쉐이커(아이스) 또는 블렌더 → 포장이면 실링+뚜껑 → 빨대 → 음료 두는 곳</p>
+    <p class="sub">손엔 하나만 들 수 있어요: 컵, 액기스 통, 쉐이커, 블렌더 통. 컵은 작업대에 내려놓고, 쉐이커나 통을 들고 작업대를 누르면 컵에 부어요.</p>
     <div class="btns">${saved?`<button class="big" data-m="continue">이어하기 (${saved.day}일차)</button>`:''}
     <button class="big ${saved?'cream':''}" data-m="new">${saved?'처음부터':'가게 열기'}</button>
     <button class="big cream" data-m="recipe">레시피 보기</button></div>`);
@@ -774,16 +907,12 @@ function endDay(){
     <div id="shopBox">${shopHTML()}</div>
     <div class="btns"><button class="big" data-m="next">${S.day}일차 열기</button></div>`);
 }
-function recipeText(m){
-  return [...m.ext.map(k=>EXT[k].name+' 액기스'), ...m.liq.map(k=>LIQ[k].name), ...m.top.map(k=>TOP[k].name),
-    m.blend?'블렌더':'아이스는 쉐이커'].join(' + ');
-}
 function shopHTML(){
-  const locked = MENU.filter(m=>!S.unlocked.includes(m.id));
+  const locked = MENU.filter(m=>!m.hidden && !S.unlocked.includes(m.id));
   const row = (id, nm, desc, cost, own) => `<div class="item ${own?'own':''}"><div class="nm">${nm}<small>${desc}</small></div>
     <button data-buy="${id}" ${own||S.money<cost?'disabled':''}>${own?'보유 중':won(cost)+'원'}</button></div>`;
   return `<div class="shop"><h3>새 메뉴 배우기</h3>
-    ${locked.length ? locked.map(m=>row('m:'+m.id, m.name, recipeText(m), m.cost, false)).join('') : '<p class="sub">모든 메뉴를 배웠어요!</p>'}
+    ${locked.length ? locked.map(m=>row('m:'+m.id, m.name, m.steps.ice||m.steps.hot, m.cost, false)).join('') : '<p class="sub">지금 배울 수 있는 메뉴는 다 배웠어요!</p>'}
     <h3>가게 꾸미기</h3>${UPGRADES.map(u=>row('u:'+u.id, u.name, u.desc, u.cost, has(u.id))).join('')}</div>`;
 }
 function buy(key){
@@ -796,16 +925,17 @@ function buy(key){
 }
 let recipeBack = null;
 function recipes(){
-  modal(`<h2>레시피 <em>노트</em></h2><p class="sub">임시 레시피예요</p><div class="recipe">` + S.unlocked.map(id=>{ const m=menuOf(id);
-    return `<div><b>${m.name}</b> · ${won(m.price)}원 · ${m.temp.map(t=>t==='ice'?'아이스':'핫').join('/')}<br>${recipeText(m)}</div>`; }).join('') +
+  const list = S.unlocked.map(menuOf).filter(m=>m && !m.hidden);
+  modal(`<h2>레시피 <em>노트</em></h2><div class="recipe">` + list.map(m=>
+    `<div><b>${m.name}</b> · ${won(m.price)}원<br>${m.steps.ice?`<span class="chip">아이스</span> ${m.steps.ice}<br>`:''}${m.steps.hot?`<span class="chip">핫</span> ${m.steps.hot}`:''}</div>`).join('') +
     `</div><div class="legend">
-    액기스를 한 번 뽑으면 통이 더러워져요. <b>세척</b>에서 씻어야 다음 액기스를 뽑을 수 있어요.<br>
-    아이스: 얼음 넣고 <b>쉐이커</b>로 흔들어요. 사고 메뉴는 <b>블렌더</b>에 3초 (그동안 다른 일 가능).<br>
-    핫: 우유 대신 <b>스팀 우유</b>, 얼음·쉐이커는 안 써요.<br>
-    쉐이커·블렌더는 쓰고 나면 <b>싱크대</b>에서 헹궈요.<br>
-    당도: 시럽 펌프 0번=0%, 1번=30%, 2번=50%, 3번=70%, 4번=100%<br>
+    액기스는 버튼을 누르고 ${T_BREW}초 기다려요. 쉐이커를 들고 가면 바로 붓고, 빈손이면 <b>통</b>을 들어요 (핫은 통을 들고 스팀기로).<br>
+    다 쓴 액기스 통은 <b>세척</b>, 쉐이커·블렌더 통은 <b>싱크대</b>에서 씻어요. 싱크대에서 깨끗한 통을 누르면 <b>정수(물)</b>가 나와요.<br>
+    컵은 <b>작업대</b>에 놓고, 쉐이커·통을 들고 작업대를 누르면 컵에 부어요.<br>
+    당도: 시럽 펌프 0번=0%, 1번=30%, 2번=50%, 3번=70%, 4번=100% (어디에 넣어도 돼요)<br>
     포장: <b>테이크아웃 컵 → 실링 → 뚜껑</b>. 매장: 매장 컵 그대로.<br>
-    빨대: 펄·사고·푸딩·젤리가 들어가면 <b>두꺼운</b>, 라떼는 <b>3구</b>, 나머지는 <b>일반</b>.</div>
+    빨대: 펄·사고·푸딩·젤리가 들어가면 <b>두꺼운</b>, 라떼는 <b>3구</b>, 나머지는 <b>일반</b>.<br>
+    딸기 망고 사고, 계화우롱 라떼는 레시피 준비 중이라 아직 주문이 안 들어와요.</div>
     <div class="btns"><button class="big" data-m="close">닫기</button></div>`);
 }
 
@@ -841,10 +971,12 @@ $('card').addEventListener('click', e=>{
   else if(m==='recipe'){ recipeBack = 'title'; recipes(); }
   else if(m==='close'){ if(recipeBack==='title') titleScreen(); else { closeModal(); if(G && !G.over) running = true; } }
 });
+window.__cafe = {get G(){return G}, get P(){return P}, judge};   // 테스트용
 
 buildStage(); fit(); hud(); renderInfo(); titleScreen();
 requestAnimationFrame(t=>{ last=t; loop(t); });
 }
+
 </script>
 </body>
 </html>
