@@ -186,13 +186,13 @@ const CHEWY = ['bpearl','sago','pudding','jelly'];   // 들어가면 두꺼운 �
 // 현서 레시피 (2026-12-28). tops: 스푼 수. blend: 블렌더 메뉴. latte: 3구 빨대. hidden: 아직 주문 안 들어옴
 const MENU = [
   {id:'jasmine', name:'자스민 밀크티',    price:3800, ext:'jasmine', liq:[], tops:{}, temp:['ice','hot'],
-    steps:{ice:'액기스 → 쉐이커에 얼음과 함께 흔들기 → 컵에 붓기 → 컵에 얼음', hot:'액기스 → 스팀기 → 컵에 붓기'}},
+    steps:{ice:'액기스 → 쉐이커에 얼음과 함께 흔들기 → 컵에 붓기 → 컵에 얼음', hot:'액기스 → 통 들고 스팀기 (스팀기 컵에 옮겨 스팀) → 스팀기 컵 들고 작업대 컵에 붓기'}},
   {id:'brown',   name:'수제 흑당 버블티', price:4500, ext:'brown',   liq:[], tops:{bpearl:2}, temp:['ice','hot'],
-    steps:{ice:'액기스 뽑는 동안 컵에 흑당펄 2스쿱 → 쉐이커에 얼음과 함께 흔들기 → 컵에 붓기 → 컵에 얼음', hot:'액기스 뽑는 동안 컵에 흑당펄 2스쿱 → 액기스 스팀 → 컵에 붓기'}},
+    steps:{ice:'액기스 뽑는 동안 컵에 흑당펄 2스쿱 → 쉐이커에 얼음과 함께 흔들기 → 컵에 붓기 → 컵에 얼음', hot:'액기스 뽑는 동안 컵에 흑당펄 2스쿱 → 통 들고 스팀기 (스팀기 컵에 옮겨 스팀) → 스팀기 컵 들고 작업대 컵에 붓기'}},
   {id:'peach',   name:'피치 우롱 라떼',   price:4300, ext:'peach',   liq:[], tops:{}, temp:['ice','hot'], latte:1,
-    steps:{ice:'액기스 → 쉐이커에 얼음과 함께 흔들기 → 컵에 붓기 → 컵에 얼음', hot:'액기스 → 스팀기 → 컵에 붓기'}},
+    steps:{ice:'액기스 → 쉐이커에 얼음과 함께 흔들기 → 컵에 붓기 → 컵에 얼음', hot:'액기스 → 통 들고 스팀기 (스팀기 컵에 옮겨 스팀) → 스팀기 컵 들고 작업대 컵에 붓기'}},
   {id:'pomelo',  name:'망고 포멜로 사고', price:5000, ext:null, liq:['mango','water'], tops:{sago:2,grapefruit:1,mango:2}, temp:['ice'], blend:1, noSugar:1, syrup:1,
-    steps:{ice:'블렌더 통에 망고주스(냉장고) + 물(싱크대 정수) + 시럽 1번 + 얼음 → 블렌더 돌리기. 그동안 컵에 사고 2, 자몽 1, 망고 2 → 스무디 붓기'}},
+    steps:{ice:'블렌더 통에 망고주스(냉장고) + 물(싱크대 정수) + 시럽 1번 + 얼음 → 블렌더에 놓고 \'블렌더 작동하기\'. 그동안 컵에 사고 2, 자몽 1, 망고 2 → 스무디 붓기'}},
   {id:'strawpud',name:'딸기 푸딩 밀크티', price:4800, ext:'strawpudding', liq:[], tops:{pudding:1,straw:2}, temp:['ice'], noSugar:1, cost:3000,
     steps:{ice:'액기스 뽑는 동안 컵에 우유푸딩 → 쉐이커에 액기스 + 딸기 2스푼 + 얼음 넣고 흔들기 → 컵에 붓기 → 컵에 얼음'}},
   {id:'strawmango', name:'딸기 망고 사고', hidden:1, noSugar:1},   // 레시피 받으면 추가
@@ -379,6 +379,8 @@ function itemSVG(it){
   const lv = n ? 40 : 0;
   const dirt = it.dirty ? `<circle cx="34" cy="70" r="5" fill="#b08968" opacity=".6"/><circle cx="62" cy="60" r="4" fill="#b08968" opacity=".6"/>` : '';
   const ice = Array.from({length:Math.min(c.ice,3)},(_,i)=>`<rect x="${28+i*14}" y="${50+(i%2)*6}" width="12" height="11" rx="3" fill="#eaf8ff" stroke="#a9d8ef"/>`).join('');
+  if(it.kind==='steamcup') return `<svg viewBox="0 0 100 100"><path d="M28 24 h44 l-4 70 h-36z" fill="#cfd8e0" stroke="${ink}" stroke-width="4"/>
+      <rect x="31" y="${94-lv}" width="38" height="${lv}" fill="${fill}"/>${c.hot?'<path d="M40 18 q-6 -8 0 -14 M58 18 q-6 -8 0 -14" stroke="#e2475f" stroke-width="3" fill="none"/>':''}${dirt}<path d="M28 28 l-12 -8" stroke="${ink}" stroke-width="4"/><path d="M72 36 q14 4 8 26" stroke="${ink}" stroke-width="4" fill="none"/></svg>`;
   if(it.kind==='pitcher') return `<svg viewBox="0 0 100 100"><path d="M24 14 h48 l-4 80 h-40z" fill="#eef6fb" stroke="${ink}" stroke-width="4"/>
       <rect x="27" y="${94-lv-8}" width="42" height="${lv+4}" fill="${fill}"/>${c.hot?'<path d="M38 8 q-6 -8 0 -14 M56 8 q-6 -8 0 -14" stroke="#e2475f" stroke-width="3" fill="none"/>':''}${dirt}
       <path d="M72 30 q16 4 10 30" stroke="${ink}" stroke-width="4" fill="none"/></svg>`;
@@ -404,7 +406,7 @@ function stArt(s){
     case 'ice': return `<svg width="70" height="36" viewBox="0 0 70 36">${[0,1,2,3,4].map(i=>`<rect x="${6+i*12}" y="${8+(i%2)*10}" width="14" height="13" rx="3" fill="#eaf8ff" stroke="#7fb8d6" stroke-width="2"/>`).join('')}</svg>`;
     case 'seal': return `<svg width="110" height="110" viewBox="0 0 110 110"><rect x="6" y="4" width="98" height="30" rx="6" fill="#ffd6de" stroke="${ink}" stroke-width="3"/><path d="M36 46 h38 l-6 50 h-26z" fill="#fff" stroke="${ink}" stroke-width="3"/><path d="M22 44 q10 -6 14 2 M88 44 q-10 -6 -14 2" stroke="${ink}" stroke-width="3" fill="none"/></svg>`;
     case 'storecup': return `<svg width="70" height="40" viewBox="0 0 70 40">${[0,1].map(i=>`<path d="M${8+i*30} 4 h24 l-3 32 h-18z" fill="#fff" stroke="${ink}" stroke-width="2.5"/>`).join('')}</svg>`;
-    case 'steam': return `<svg width="100" height="80" viewBox="0 0 100 80"><rect x="30" y="4" width="64" height="40" rx="6" fill="#dfe6ec" stroke="${ink}" stroke-width="3"/><path d="M48 44 l-6 14" stroke="${ink}" stroke-width="5" stroke-linecap="round"/><path d="M30 66 q-6 -8 0 -14 M42 70 q-6 -8 0 -14" stroke="#9fb3c4" stroke-width="3" fill="none"/></svg>`;
+    case 'steam': return `<svg width="100" height="44" viewBox="0 0 100 44"><rect x="30" y="2" width="64" height="34" rx="6" fill="#dfe6ec" stroke="${ink}" stroke-width="3"/><path d="M48 36 l-6 8" stroke="${ink}" stroke-width="5" stroke-linecap="round"/></svg><div class="slot"></div>`;
     case 'togocup': return `<svg width="70" height="48" viewBox="0 0 70 48">${[0,1].map(i=>`<path d="M${6+i*32} 4 h26 l-3 40 h-20z" fill="#fff7fb" stroke="${ink}" stroke-width="2.5"/><path d="M${6+i*32} 14 h26 M${6+i*32} 22 h26" stroke="${ink}" stroke-width="1.5" opacity=".5"/>`).join('')}</svg>`;
     case 'bench1': case 'bench2': return `<div class="slot"></div>`;
     case 'wash': return `<svg width="60" height="70" viewBox="0 0 60 70"><path d="M30 64 v-18 M22 50 l8 -6 l8 6" stroke="#7fc8f8" stroke-width="4" stroke-linecap="round" fill="none"/><rect x="10" y="58" width="40" height="8" rx="3" fill="#c7ced6" stroke="${ink}" stroke-width="2"/></svg>`;
@@ -497,7 +499,7 @@ function work(sec, fn){ P.busy = {left:sec, total:sec, fn}; }
 let itemId = 0;
 const mix = () => ({ext:[], liq:[], tops:{}, ice:0, sugar:0, lvl:null, shaken:false, blended:false, hot:false});   // sugar: 시럽 펌프 수, lvl: 액기스 당도
 const newItem = (kind, extra={}) => Object.assign({id:++itemId, kind, c:mix(), dirty:false}, extra);
-const KIND_NAME = {cup:'컵', pitcher:'액기스 통', shaker:'쉐이커', jar:'블렌더 통'};
+const KIND_NAME = {cup:'컵', pitcher:'액기스 통', shaker:'쉐이커', jar:'블렌더 통', steamcup:'스팀기 컵'};
 const isEmpty = c => !c.ext.length && !c.liq.length && !Object.keys(c.tops).length && !c.ice && !c.sugar;
 function pourInto(dst, src){
   const a = dst.c, b = src.c;
@@ -512,6 +514,7 @@ function addTo(it, what){   // 재료 칸에서 손에 든 것에 넣기
   const c = it.c;
   if(it.kind==='cup' && (it.seal||it.lid)){ toast('이미 닫았어요'); return false; }
   if(it.dirty){ toast(`${KIND_NAME[it.kind]}를 먼저 씻어요`); return false; }
+  if(it.kind==='steamcup'){ toast('스팀기 컵엔 액기스만 옮겨 담아요'); return false; }
   if(what.top){ if(it.kind==='pitcher'){ toast('액기스 통엔 토핑을 안 넣어요'); return false; } c.tops[what.top] = (c.tops[what.top]||0)+1; }
   if(what.ice){ if(it.kind==='pitcher'){ toast('얼음은 쉐이커나 컵에 넣어요'); return false; } c.ice++; if(it.kind==='cup') it.cupIce = (it.cupIce||0)+1; }
   if(what.sugar) c.sugar++;
@@ -535,24 +538,34 @@ function arrive(id){
       });
       return;
     case 'bench1': case 'bench2': {
+      // 작업대엔 컵이든 통이든 아무거나 놓을 수 있어요
       const slot = G.bench[id];
       if(!h){ if(!slot) return need('작업대가 비었어요'); P.hold = slot; G.bench[id] = null; sfx.pop(); renderHold(); return; }
-      if(h.kind==='cup'){ if(slot) return need('작업대에 이미 컵이 있어요'); G.bench[id] = h; P.hold = null; sfx.plop(); renderHold(); return; }
-      if(!slot) return need('작업대에 컵을 먼저 놔요');
-      if(isEmpty(h.c)) return need(`${KIND_NAME[h.kind]}가 비었어요`);
-      if(slot.seal||slot.lid) return need('그 컵은 이미 닫았어요');
-      pourInto(slot, h); sfx.pour(); renderHold(); toast(`컵에 부었어요. ${KIND_NAME[h.kind]}는 ${h.kind==='pitcher'?'세척':'싱크대'}에서 씻어요`); return;
+      if(!slot){ G.bench[id] = h; P.hold = null; sfx.plop(); renderHold(); return; }
+      const canPour = slot.kind==='cup' && h.kind!=='cup' && !isEmpty(h.c) && !h.dirty && !(slot.seal||slot.lid);
+      const swap = () => { G.bench[id] = h; P.hold = slot; sfx.pop(); renderHold(); };
+      const pour = () => { pourInto(slot, h); sfx.pour(); renderHold(); toast(`컵에 부었어요. ${KIND_NAME[h.kind]}는 ${h.kind==='pitcher'?'세척':'싱크대'}에서 씻어요`); };
+      if(canPour) choice(`${KIND_NAME[h.kind]} 들고 있어요`, [['pour','컵에 붓기'],['swap',`바꿔 들기 (${KIND_NAME[slot.kind]})`]], k=> k==='pour'?pour():swap());
+      else swap();
+      return;
     }
     case 'ext': {
       const m = G.machine;
+      if(h && h.kind==='pitcher'){   // 통 다시 놓기
+        if(m.state!=='out') return need('여긴 이미 통이 있어요');
+        m.pitcher = h; P.hold = null; m.state = (h.dirty||isEmpty(h.c)) ? 'dirty' : 'ready'; sfx.plop(); renderHold(); badges(); return;
+      }
       if(m.state==='brewing') return need('액기스 만드는 중이에요');
       if(m.state==='ready'){
-        if(!h){ P.hold = m.pitcher; m.pitcher = null; m.state='out'; sfx.pop(); renderHold(); badges(); return; }
-        if(h.kind==='shaker' || h.kind==='cup'){ if(h.dirty) return need('먼저 씻어요'); pourInto(h, m.pitcher); m.state='dirty'; sfx.pour(); renderHold(); badges(); toast('액기스를 부었어요. 통은 세척해요'); return; }
-        return need('빈손으로 와서 통을 들거나, 쉐이커를 들고 와요');
+        if(!h){ P.hold = m.pitcher; m.pitcher = null; m.state='out'; sfx.pop(); renderHold(); badges(); toast('액기스 통을 들었어요'); return; }
+        if(h.kind==='shaker'){ if(h.dirty) return need('먼저 싱크대에서 헹궈요'); pourInto(h, m.pitcher); m.state='dirty'; sfx.pour(); renderHold(); badges(); toast('쉐이커에 부었어요. 통은 세척해요'); return; }
+        return need('통을 들려면 손에 든 걸 작업대에 놔요');
       }
-      if(m.state==='out') return need('액기스 통을 들고 있어요. 세척에서 씻어요');
-      if(m.state==='dirty') return need('액기스 통을 먼저 세척해요');
+      if(m.state==='out') return need('액기스 통을 들고 갔어요. 여기 다시 놓거나 세척해요');
+      if(m.state==='dirty'){
+        if(h) return need('액기스 통을 먼저 세척해요');
+        P.hold = m.pitcher; m.pitcher = null; m.state='out'; sfx.pop(); renderHold(); badges(); toast('더러운 통을 들었어요. 세척으로!'); return;
+      }
       const brew = (k, lvl) => {
         m.state='brewing'; m.left=T_BREW; m.pitcher = newItem('pitcher'); m.pitcher.c.ext.push(k); m.pitcher.c.lvl = lvl; sfx.plop(); badges();
         toast(`${T_BREW}초 동안 액기스를 만들어요. 그동안 다른 일 해요!`);
@@ -565,54 +578,84 @@ function arrive(id){
     }
     case 'wash': {
       const m = G.machine;
-      if(h && h.kind==='pitcher'){ work(1,()=>{ P.hold=null; m.pitcher=null; m.state='empty'; sfx.done(); renderHold(); badges(); }); return; }
+      if(h && h.kind==='pitcher'){
+        if(!h.dirty && !isEmpty(h.c)) return need('아직 액기스가 들어 있어요');
+        work(1,()=>{ h.dirty=false; h.c=mix(); P.hold=null; m.pitcher=null; m.state='empty'; sfx.done(); renderHold(); badges(); toast('깨끗해졌어요. 새 액기스를 뽑을 수 있어요'); }); return;
+      }
       if(m.state==='dirty'){ work(1,()=>{ m.pitcher=null; m.state='empty'; sfx.done(); badges(); }); return; }
       return need('세척은 액기스 통을 씻는 곳이에요');
     }
     case 'shaker': {
-      if(!h){ if(!G.shakerHome) return need('쉐이커는 손에 있거나 싱크대에 가야 해요'); P.hold = G.shakerHome; G.shakerHome = null; sfx.pop(); renderHold(); return; }
+      if(!h){ if(!G.shakerHome) return need('쉐이커를 들고 갔어요'); P.hold = G.shakerHome; G.shakerHome = null; sfx.pop(); renderHold(); badges(); return; }
       if(h.kind==='shaker'){
-        if(h.dirty) return need('싱크대에서 헹궈요');
-        if(isEmpty(h.c)) return need('쉐이커가 비었어요');
-        if(!h.c.ice) toast('얼음 없이 흔들어요?');
-        work(1.2,()=>{ h.c.shaken=true; sfx.done(); renderHold(); }); sfx.ice(); return;
+        const put = () => { G.shakerHome = h; P.hold = null; sfx.plop(); renderHold(); badges(); };
+        if(h.dirty || isEmpty(h.c)) return put();
+        choice('쉐이커', [['shake','흔들기'],['put','내려놓기']], k=>{
+          if(k==='put') return put();
+          if(!h.c.ice) toast('얼음 없이 흔들어요?');
+          sfx.ice(); work(1.2,()=>{ h.c.shaken=true; sfx.done(); renderHold(); });
+        });
+        return;
       }
-      if(h.kind==='pitcher' && G.shakerHome){ pourInto(G.shakerHome, h); sfx.pour(); renderHold(); toast('쉐이커에 부었어요. 통은 세척해요'); return; }
-      return need('쉐이커를 들려면 빈손으로 와요');
+      if(h.kind==='pitcher' && G.shakerHome){
+        if(G.shakerHome.dirty) return need('쉐이커를 먼저 헹궈요');
+        if(isEmpty(h.c)) return need('통이 비었어요');
+        pourInto(G.shakerHome, h); sfx.pour(); renderHold(); badges(); toast('쉐이커에 부었어요. 통은 세척해요'); return;
+      }
+      return need('쉐이커를 들려면 손에 든 걸 작업대에 놔요');
     }
     case 'blend1': case 'blend2': {
       const b = G.blend[id];
-      if(b.jar && b.left>0) return need('아직 갈고 있어요');
-      if(!h){ if(!b.jar) return need('블렌더 통을 들고 있거나 싱크대에 있어요'); P.hold = b.jar; b.jar = null; sfx.pop(); renderHold(); badges(); return; }
-      if(h.kind==='jar'){
+      if(b.jar && b.left>0) return need('블렌더 돌아가는 중이에요');
+      if(h && h.kind==='jar'){   // 블렌더 통 놓기 (비었든 더럽든 OK)
         if(b.jar) return need('여긴 이미 통이 있어요');
-        if(h.dirty) return need('싱크대에서 헹궈요');
-        if(isEmpty(h.c)) return need('통이 비었어요');
-        b.jar = h; P.hold = null;
-        if(!h.c.blended){ b.left = T_BLEND; sfx.whirr(); toast(`${T_BLEND}초 동안 갈아요. 그동안 컵 준비!`); }
-        renderHold(); badges(); return;
+        b.jar = h; h.home = id; P.hold = null; sfx.plop(); renderHold(); badges();
+        if(!h.dirty && !isEmpty(h.c) && !h.c.blended) toast('재료를 다 담았으면 블렌더를 눌러 작동해요');
+        return;
       }
-      return need('블렌더 통을 들려면 빈손으로 와요');
+      if(!b.jar) return need('블렌더 통을 들고 갔어요');
+      const opts = [];
+      if(!b.jar.dirty && !isEmpty(b.jar.c) && !b.jar.c.blended) opts.push(['run','블렌더 작동하기']);
+      opts.push(['take', h ? '손에 든 걸 먼저 내려놔요' : '블렌더 통 들기']);
+      choice('블렌더', opts, k=>{
+        if(k==='run'){ b.left = T_BLEND; sfx.whirr(); badges(); toast(`${T_BLEND}초 동안 갈아요. 그동안 컵 준비!`); return; }
+        if(h) return need('손에 든 걸 작업대에 놓고 와요');
+        P.hold = b.jar; b.jar = null; sfx.pop(); renderHold(); badges();
+      });
+      return;
+    }
+    case 'steam': {
+      const st = G.steam;
+      if(st.left>0) return need('스팀하는 중이에요');
+      if(h && h.kind==='steamcup'){ if(st.cup) return need('여긴 이미 스팀기 컵이 있어요'); st.cup = h; P.hold = null; sfx.plop(); renderHold(); badges(); return; }
+      if(h && h.kind==='pitcher'){
+        if(!st.cup) return need('스팀기 컵이 없어요. 싱크대에서 헹궈 와요');
+        if(st.cup.dirty) return need('스팀기 컵을 먼저 헹궈요');
+        if(isEmpty(h.c)) return need('통이 비었어요');
+        pourInto(st.cup, h); st.left = 1.8; sfx.whirr(); renderHold(); badges(); toast('스팀기 컵에 옮기고 스팀해요. 통은 세척!'); return;
+      }
+      if(!st.cup) return need('스팀기 컵을 들고 갔어요');
+      if(h) return need('스팀기 컵을 들려면 손에 든 걸 작업대에 놔요');
+      P.hold = st.cup; st.cup = null; sfx.pop(); renderHold(); badges(); return;
     }
     case 'sink':
       if(!h) return need('씻을 걸 들고 와요');
       if(h.dirty){
         if(h.kind==='pitcher') return need('액기스 통은 세척에서 씻어요');
+        if(h.kind==='cup') return need('컵은 휴지통에 버려요');
         work(1,()=>{ h.dirty=false; h.c=mix(); P.hold=null;
-          if(h.kind==='shaker') G.shakerHome = h; else G.blend[h.home].jar = h;
-          sfx.done(); renderHold(); badges(); });
+          if(h.kind==='shaker') G.shakerHome = h;
+          else if(h.kind==='steamcup') G.steam.cup = h;
+          else { const home = G.blend[h.home]?.jar ? (h.home==='blend1'?'blend2':'blend1') : h.home; G.blend[home].jar = h; h.home = home; }
+          sfx.done(); renderHold(); badges(); toast('헹궈서 제자리에 뒀어요'); });
         return;
       }
-      if(h.kind==='pitcher') return need('액기스 통엔 물을 안 넣어요');
+      if(h.kind==='pitcher' || h.kind==='steamcup') return need('여기엔 물을 안 넣어요');
       if(addTo(h,{liq:'water'})){ sfx.pour(); renderHold(); } return;
-    case 'fridge': if(!h) return need('블렌더 통을 들고 와요'); if(h.kind==='pitcher') return need('통엔 안 넣어요');
+    case 'fridge': if(!h) return need('블렌더 통을 들고 와요'); if(h.kind==='pitcher'||h.kind==='steamcup') return need('여기엔 안 넣어요');
       if(addTo(h,{liq:'mango'})){ sfx.plop(); renderHold(); } return;
-    case 'syrup': if(!h) return need('뭔가 들고 와요'); if(addTo(h,{sugar:1})){ sfx.plop(); renderHold(); } return;
+    case 'syrup': if(!h) return need('블렌더 통을 들고 와요'); if(addTo(h,{sugar:1})){ sfx.plop(); renderHold(); } return;
     case 'ice': if(!h) return need('쉐이커·블렌더 통·컵을 들고 와요'); if(addTo(h,{ice:1})){ sfx.ice(); renderHold(); } return;
-    case 'steam':
-      if(!h || h.kind!=='pitcher') return need('스팀기는 액기스 통에 써요');
-      if(h.c.hot) return need('이미 뜨거워요');
-      work(1.5,()=>{ h.c.hot=true; sfx.done(); renderHold(); }); return;
     case 'trash':
       if(!h) return need('버릴 게 없어요');
       if(h.kind==='cup'){ P.hold=null; toast('컵을 버렸어요'); }
@@ -815,9 +858,11 @@ function badges(){
   for(const k of ['blend1','blend2']){
     const b = G.blend[k];
     setProg(k, b.jar && b.left>0 ? 1-b.left/T_BLEND : null);
-    setBadge(k, b.jar && b.jar.c.blended && b.left<=0 ? '완성!' : !b.jar ? '통 없음' : null, b.jar && b.jar.c.blended);
+    setBadge(k, b.jar && b.jar.c.blended && b.left<=0 ? '완성!' : !b.jar ? '통 없음' : (!b.jar.dirty && !isEmpty(b.jar.c) && b.left<=0) ? '작동 대기' : b.jar.dirty ? '헹궈요' : null, b.jar && b.jar.c.blended);
   }
-  setBadge('shaker', G.shakerHome ? null : '들고 감');
+  setBadge('shaker', G.shakerHome ? (G.shakerHome.dirty?'헹궈요':null) : '들고 감');
+  setProg('steam', G.steam.left>0 ? 1-G.steam.left/1.8 : null);
+  setBadge('steam', !G.steam.cup ? '컵 들고 감' : G.steam.cup.c.hot ? '완성!' : G.steam.cup.dirty ? '헹궈요' : null, G.steam.cup && G.steam.cup.c.hot);
   renderSlots();
 }
 function renderSlots(){
@@ -825,6 +870,7 @@ function renderSlots(){
   for(const k of ['bench1','bench2']){ const s = $('st_'+k).querySelector('.slot'); if(s) s.innerHTML = G.bench[k] ? itemSVG(G.bench[k]) : ''; }
   for(const k of ['blend1','blend2']){ const s = $('st_'+k).querySelector('.slot'); if(s) s.innerHTML = G.blend[k].jar ? itemSVG(G.blend[k].jar) : ''; }
   const sh = $('st_shaker').querySelector('.slot'); if(sh) sh.innerHTML = G.shakerHome ? itemSVG(G.shakerHome) : '';
+  const sc = $('st_steam').querySelector('.slot'); if(sc) sc.innerHTML = G.steam.cup ? itemSVG(G.steam.cup) : '';
 }
 function contentChips(it){
   const c = it.c;
@@ -869,7 +915,7 @@ let running = false, last = 0, infoT = 0;
 function startDay(){
   G = {total: Math.min(4+S.day,12) + (has('neon')?2:0), spawned:0, served:0, angry:0, income:0, tips:0, stars:0, perfect:0,
        custs:[], machine:{state:'empty', left:0, pitcher:null},
-       shakerHome:newItem('shaker'), blend:{blend1:{jar:newItem('jar',{home:'blend1'}),left:0}, blend2:{jar:newItem('jar',{home:'blend2'}),left:0}},
+       shakerHome:newItem('shaker'), steam:{cup:newItem('steamcup'), left:0}, blend:{blend1:{jar:newItem('jar',{home:'blend1'}),left:0}, blend2:{jar:newItem('jar',{home:'blend2'}),left:0}},
        bench:{bench1:null, bench2:null}, next:1.5, over:false};
   P.hold = null; P.busy = null; $('custLayer').innerHTML=''; renderHold(); badges(); hud(); renderInfo();
   running = true;
@@ -884,6 +930,7 @@ function tickDay(dt){
   if(G.next<=0 && G.spawned<G.total && !atCounter){ spawn(); G.next = Math.max(14, 26 - S.day*2) + Math.random()*8; }
   const m = G.machine;
   if(m.state==='brewing'){ m.left-=dt; if(m.left<=0){ m.state='ready'; sfx.done(); } badges(); }
+  const st = G.steam; if(st.left>0){ st.left-=dt; if(st.left<=0){ if(st.cup) st.cup.c.hot=true; sfx.done(); } badges(); }
   for(const k of ['blend1','blend2']){ const b=G.blend[k]; if(b.jar && b.left>0){ b.left-=dt; if(b.left<=0){ b.jar.c.blended=true; sfx.done(); } badges(); } }
 }
 function loop(t){
@@ -938,8 +985,10 @@ function recipes(){
   modal(`<h2>레시피 <em>노트</em></h2><div class="recipe">` + list.map(m=>
     `<div><b>${m.name}</b> · ${won(m.price)}원<br>${m.steps.ice?`<span class="chip">아이스</span> ${m.steps.ice}<br>`:''}${m.steps.hot?`<span class="chip">핫</span> ${m.steps.hot}`:''}</div>`).join('') +
     `</div><div class="legend">
-    액기스는 버튼을 누르고 ${T_BREW}초 기다려요. 쉐이커를 들고 가면 바로 붓고, 빈손이면 <b>통</b>을 들어요 (핫은 통을 들고 스팀기로).<br>
-    다 쓴 액기스 통은 <b>세척</b>, 쉐이커·블렌더 통은 <b>싱크대</b>에서 씻어요. 싱크대에서 깨끗한 통을 누르면 <b>정수(물)</b>가 나와요.<br>
+    액기스는 버튼을 누르고 ${T_BREW}초 기다려요. 쉐이커를 들고 가면 바로 붓고, 빈손이면 <b>통</b>을 들어요. 핫은 통을 들고 <b>스팀기</b>로 가면 스팀기 컵에 옮겨서 스팀해요.<br>
+    블렌더는 통을 올려놓고 블렌더를 눌러 <b>블렌더 작동하기</b>.<br>
+    손에 든 건 통·쉐이커·스팀기 컵 모두 원래 자리나 <b>작업대</b>에 내려놓을 수 있어요.<br>
+    다 쓴 액기스 통은 <b>세척</b>, 쉐이커·블렌더 통·스팀기 컵은 <b>싱크대</b>에서 씻어요. 싱크대에서 깨끗한 통을 누르면 <b>정수(물)</b>가 나와요.<br>
     컵은 <b>작업대</b>에 놓고, 쉐이커·통을 들고 작업대를 누르면 컵에 부어요.<br>
     당도는 <b>액기스 머신</b>에서 액기스를 고를 때 정해요. 망고 포멜로 사고·딸기 푸딩 밀크티는 당도를 못 정해요.<br>
     시럽 머신은 망고 포멜로 사고 블렌더 통에 1번만 써요. 사이즈는 손님 주문대로 컵을 골라요.<br>
