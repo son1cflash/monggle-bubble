@@ -191,11 +191,11 @@ const MENU = [
     steps:{ice:'액기스 뽑는 동안 컵에 흑당펄 2스쿱 → 쉐이커에 얼음과 함께 흔들기 → 컵에 붓기 → 컵에 얼음', hot:'액기스 뽑는 동안 컵에 흑당펄 2스쿱 → 액기스 스팀 → 컵에 붓기'}},
   {id:'peach',   name:'피치 우롱 라떼',   price:4300, ext:'peach',   liq:[], tops:{}, temp:['ice','hot'], latte:1,
     steps:{ice:'액기스 → 쉐이커에 얼음과 함께 흔들기 → 컵에 붓기 → 컵에 얼음', hot:'액기스 → 스팀기 → 컵에 붓기'}},
-  {id:'pomelo',  name:'망고 포멜로 사고', price:5000, ext:null, liq:['mango','water'], tops:{sago:2,grapefruit:1,mango:2}, temp:['ice'], blend:1,
-    steps:{ice:'블렌더 통에 망고주스(냉장고) + 물(싱크대 정수) + 시럽 + 얼음 → 블렌더 돌리기. 그동안 컵에 사고 2, 자몽 1, 망고 2 → 스무디 붓기'}},
-  {id:'strawpud',name:'딸기 푸딩 밀크티', price:4800, ext:'strawpudding', liq:[], tops:{pudding:1,straw:2}, temp:['ice'], cost:3000,
+  {id:'pomelo',  name:'망고 포멜로 사고', price:5000, ext:null, liq:['mango','water'], tops:{sago:2,grapefruit:1,mango:2}, temp:['ice'], blend:1, noSugar:1, syrup:1,
+    steps:{ice:'블렌더 통에 망고주스(냉장고) + 물(싱크대 정수) + 시럽 1번 + 얼음 → 블렌더 돌리기. 그동안 컵에 사고 2, 자몽 1, 망고 2 → 스무디 붓기'}},
+  {id:'strawpud',name:'딸기 푸딩 밀크티', price:4800, ext:'strawpudding', liq:[], tops:{pudding:1,straw:2}, temp:['ice'], noSugar:1, cost:3000,
     steps:{ice:'액기스 뽑는 동안 컵에 우유푸딩 → 쉐이커에 액기스 + 딸기 2스푼 + 얼음 넣고 흔들기 → 컵에 붓기 → 컵에 얼음'}},
-  {id:'strawmango', name:'딸기 망고 사고', hidden:1},   // 레시피 받으면 추가
+  {id:'strawmango', name:'딸기 망고 사고', hidden:1, noSugar:1},   // 레시피 받으면 추가
   {id:'osman',      name:'계화우롱 라떼', hidden:1},    // 레시피 받으면 추가
 ];
 const EXTRA = ['bpearl','sago','pudding','jelly'];   // 추가 토핑 (+500원, 1스쿱)
@@ -207,6 +207,7 @@ const UPGRADES = [
 ];
 const SUGAR = [0,30,50,70,100];
 const T_BREW = 4, T_BLEND = 3;
+const NO_SUGAR_EXT = ['strawpudding','strawmango'];   // 액기스 머신에서 당도를 못 정하는 음료
 
 /* ================= 매장 배치 (현서 스케치) ================= */
 const ST = [
@@ -494,7 +495,7 @@ function work(sec, fn){ P.busy = {left:sec, total:sec, fn}; }
 
 /* ================= 손에 드는 것: 컵, 액기스 통, 쉐이커, 블렌더 통 ================= */
 let itemId = 0;
-const mix = () => ({ext:[], liq:[], tops:{}, ice:0, sugar:0, shaken:false, blended:false, hot:false});
+const mix = () => ({ext:[], liq:[], tops:{}, ice:0, sugar:0, lvl:null, shaken:false, blended:false, hot:false});   // sugar: 시럽 펌프 수, lvl: 액기스 당도
 const newItem = (kind, extra={}) => Object.assign({id:++itemId, kind, c:mix(), dirty:false}, extra);
 const KIND_NAME = {cup:'컵', pitcher:'액기스 통', shaker:'쉐이커', jar:'블렌더 통'};
 const isEmpty = c => !c.ext.length && !c.liq.length && !Object.keys(c.tops).length && !c.ice && !c.sugar;
@@ -502,7 +503,7 @@ function pourInto(dst, src){
   const a = dst.c, b = src.c;
   a.ext.push(...b.ext); a.liq.push(...b.liq);
   for(const [k,n] of Object.entries(b.tops)) a.tops[k] = (a.tops[k]||0)+n;
-  a.sugar += b.sugar; a.shaken ||= b.shaken; a.blended ||= b.blended; a.hot ||= b.hot;
+  a.sugar += b.sugar; if(b.lvl!=null) a.lvl = b.lvl; a.shaken ||= b.shaken; a.blended ||= b.blended; a.hot ||= b.hot;
   if(dst.kind==='cup') dst.mixIce = (dst.mixIce||0) + b.ice; else a.ice += b.ice;
   if(dst.kind==='cup') dst.got = true;
   src.c = mix(); src.dirty = true;
@@ -552,9 +553,13 @@ function arrive(id){
       }
       if(m.state==='out') return need('액기스 통을 들고 있어요. 세척에서 씻어요');
       if(m.state==='dirty') return need('액기스 통을 먼저 세척해요');
-      choice('어떤 음료 액기스?', Object.entries(EXT).map(([k,v])=>[k,v.name,v.color]), k=>{
-        m.state='brewing'; m.left=T_BREW; m.pitcher = newItem('pitcher'); m.pitcher.c.ext.push(k); sfx.plop(); badges();
+      const brew = (k, lvl) => {
+        m.state='brewing'; m.left=T_BREW; m.pitcher = newItem('pitcher'); m.pitcher.c.ext.push(k); m.pitcher.c.lvl = lvl; sfx.plop(); badges();
         toast(`${T_BREW}초 동안 액기스를 만들어요. 그동안 다른 일 해요!`);
+      };
+      choice('어떤 음료 액기스?', Object.entries(EXT).map(([k,v])=>[k,v.name,v.color]), k=>{
+        if(NO_SUGAR_EXT.includes(k)) return brew(k, null);   // 당도를 정할 수 없는 음료
+        setTimeout(()=>choice(`${EXT[k].name} 당도는?`, SUGAR.map((v,i)=>[String(i), v+'%']), lv=>brew(k, +lv)), 0);
       });
       return;
     }
@@ -686,7 +691,7 @@ function takeOrder(){
 function makeOrder(){
   const m = menuOf(pick(playable()));
   const temp = pick(m.temp);
-  const o = {menu:m.id, temp, togo: Math.random()<.5, size: Math.random()<.6?'M':'L', sugar: wpick([0,1,2,3,4],[1,2,3,2,1]),
+  const o = {menu:m.id, temp, togo: Math.random()<.5, size: Math.random()<.6?'M':'L', sugar: m.noSugar ? null : wpick([0,1,2,3,4],[1,2,3,2,1]),
     extra: Math.random()<(S.day>=2?.3:.12) ? pick(EXTRA.filter(k=>!m.tops[k])) : null};
   o.price = m.price + (o.size==='L'?500:0) + (o.extra?500:0);
   o.line = `${temp==='ice'?'아이스':'핫'} ${m.name}!`;
@@ -694,7 +699,7 @@ function makeOrder(){
 }
 function orderLines(o){
   const m = menuOf(o.menu);
-  return [`<b>${m.name}</b>`, `${o.temp==='ice'?'아이스':'핫'} · ${o.togo?'포장':'매장'}`, `${o.size==='L'?'라지':'레귤러'} · 당도 ${SUGAR[o.sugar]}%`,
+  return [`<b>${m.name}</b>`, `${o.temp==='ice'?'아이스':'핫'} · ${o.togo?'포장':'매장'}`, `${o.size==='L'?'라지':'레귤러'}${o.sugar==null?'':` · 당도 ${SUGAR[o.sugar]}%`}`,
     o.extra?`+ ${TOP[o.extra].name} 추가`:''].filter(Boolean).join('<br>');
 }
 const wantTops = o => { const t = Object.assign({}, menuOf(o.menu).tops); if(o.extra) t[o.extra] = (t[o.extra]||0)+1; return t; };
@@ -740,8 +745,12 @@ function judge(o, d){
       if(!d.cupIce){ s-=8; why.push('컵에 얼음을 또 넣어야 해요'); }
     }
   }
-  const sg = Math.min(c.sugar,4), ds = Math.abs(sg-o.sugar);
-  if(ds===1){ s-=7; why.push(c.sugar>o.sugar?'조금 달아요':'조금 덜 달아요'); } else if(ds>1){ s-=15; why.push(c.sugar>o.sugar?'너무 달아요!':'하나도 안 달아요'); }
+  if(o.sugar!=null && c.lvl!=null){
+    const ds = Math.abs(c.lvl-o.sugar);
+    if(ds===1){ s-=7; why.push(c.lvl>o.sugar?'조금 달아요':'조금 덜 달아요'); } else if(ds>1){ s-=15; why.push(c.lvl>o.sugar?'너무 달아요!':'하나도 안 달아요'); }
+  }
+  if(m.syrup){ if(!c.sugar){ s-=8; why.push('시럽을 안 넣었어요'); } else if(c.sugar>m.syrup){ s-=4; why.push('시럽이 너무 많아요'); } }
+  else if(c.sugar){ s-=6; why.push('시럽은 안 넣어요'); }
   if(d.size!==o.size){ s-=10; why.push(o.size==='L'?'라지였는데…':'레귤러였는데…'); }
   if((d.cup==='togo')!==o.togo){ s-=10; why.push(o.togo?'포장인데 매장 컵이에요':'매장인데 테이크아웃 컵이에요'); }
   if(o.togo){
@@ -821,7 +830,7 @@ function contentChips(it){
   const c = it.c;
   const list = [...c.ext.map(k=>EXT[k].name+' 액기스'), ...c.liq.map(k=>LIQ[k].name),
     ...Object.entries(c.tops).map(([k,n])=>`${TOP[k].name} ${n}`),
-    (c.ice||it.mixIce) ? `얼음 ${c.ice}` : '', c.sugar?`시럽 ${c.sugar}(${SUGAR[Math.min(c.sugar,4)]}%)`:'',
+    (c.ice||it.mixIce) ? `얼음 ${c.ice}` : '', c.lvl!=null?`당도 ${SUGAR[c.lvl]}%`:'', c.sugar?`시럽 ${c.sugar}`:'',
     c.shaken?'흔듦':'', c.blended?'갈음':'', c.hot?'스팀':'', it.dirty?'더러움':''];
   if(it.kind==='cup') list.unshift(`${it.cup==='store'?'매장 컵':'테이크아웃 컵'} ${it.size}`), list.push(it.seal?'실링':'', it.lid?'뚜껑':'', it.straw?STRAW_NAME[it.straw]:'');
   return list.filter(Boolean);
@@ -932,7 +941,8 @@ function recipes(){
     액기스는 버튼을 누르고 ${T_BREW}초 기다려요. 쉐이커를 들고 가면 바로 붓고, 빈손이면 <b>통</b>을 들어요 (핫은 통을 들고 스팀기로).<br>
     다 쓴 액기스 통은 <b>세척</b>, 쉐이커·블렌더 통은 <b>싱크대</b>에서 씻어요. 싱크대에서 깨끗한 통을 누르면 <b>정수(물)</b>가 나와요.<br>
     컵은 <b>작업대</b>에 놓고, 쉐이커·통을 들고 작업대를 누르면 컵에 부어요.<br>
-    당도: 시럽 펌프 0번=0%, 1번=30%, 2번=50%, 3번=70%, 4번=100% (어디에 넣어도 돼요)<br>
+    당도는 <b>액기스 머신</b>에서 액기스를 고를 때 정해요. 망고 포멜로 사고·딸기 푸딩 밀크티는 당도를 못 정해요.<br>
+    시럽 머신은 망고 포멜로 사고 블렌더 통에 1번만 써요. 사이즈는 손님 주문대로 컵을 골라요.<br>
     포장: <b>테이크아웃 컵 → 실링 → 뚜껑</b>. 매장: 매장 컵 그대로.<br>
     빨대: 펄·사고·푸딩·젤리가 들어가면 <b>두꺼운</b>, 라떼는 <b>3구</b>, 나머지는 <b>일반</b>.<br>
     딸기 망고 사고, 계화우롱 라떼는 레시피 준비 중이라 아직 주문이 안 들어와요.</div>
